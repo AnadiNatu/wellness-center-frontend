@@ -1,0 +1,308 @@
+
+<div class="auth-page">
+  <a routerLink="/" class="back-home">← Back to Sajal Yoga Classes</a>
+
+  <div class="auth-layout">
+    <section class="auth-visual">
+      <div class="visual-symbol">ॐ</div>
+      <span class="eyebrow">SAJAL YOGA CLASSES</span>
+      <h1>Find your balance.<br><em>Find yourself.</em></h1>
+      <p>
+        Your journey towards a healthier body, a calmer mind and a happier
+        life starts with one small step.
+      </p>
+
+      <div class="visual-footer">
+        <span>✦</span>
+        <span>Healthy Body · Calm Mind · Happy Life</span>
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      @if (loading()) {
+        <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+      }
+
+      @if (errorMessage()) {
+        <div class="message error-message">{{ errorMessage() }}</div>
+      }
+
+      @if (infoMessage()) {
+        <div class="message info-message">{{ infoMessage() }}</div>
+      }
+
+      @if (mode === 'login') {
+        <div class="form-heading">
+          <span class="eyebrow">WELCOME BACK</span>
+          <h2>Good to see you <em>again.</em></h2>
+          <p>Sign in to continue your wellness journey.</p>
+        </div>
+
+        <div class="auth-tabs">
+          <button type="button"
+                  [class.active]="activeTab() === 'password'"
+                  (click)="setTab('password')">Password</button>
+          <button type="button"
+                  [class.active]="activeTab() === 'email'"
+                  (click)="setTab('email')">Email OTP</button>
+          <button type="button"
+                  [class.active]="activeTab() === 'phone'"
+                  (click)="setTab('phone')">Phone OTP</button>
+        </div>
+
+        @if (activeTab() === 'password') {
+          <form [formGroup]="loginForm" (ngSubmit)="login()">
+            <label>
+              Email address
+              <input type="email" formControlName="email"
+                     placeholder="you@example.com" autocomplete="email">
+            </label>
+
+            @if (loginForm.controls.email.touched &&
+                 loginForm.controls.email.invalid) {
+              <small class="field-error">Enter a valid email address.</small>
+            }
+
+            <label>
+              Password
+              <input type="password" formControlName="password"
+                     placeholder="Enter your password"
+                     autocomplete="current-password">
+            </label>
+
+            <div class="forgot-link">
+              <a routerLink="/forgot-password">Forgot password?</a>
+            </div>
+
+            <button class="submit-button" type="submit"
+                    [disabled]="loading()">Sign in →</button>
+          </form>
+        }
+
+        @if (activeTab() === 'email') {
+          <form [formGroup]="emailOtpForm">
+            <label>
+              Email address
+              <input type="email" formControlName="email"
+                     placeholder="you@example.com">
+            </label>
+
+            @if (emailOtpSent()) {
+              <label>
+                Verification code
+                <input type="text" formControlName="otp"
+                       placeholder="Enter your OTP" maxlength="8">
+              </label>
+              <button class="submit-button" type="button"
+                      (click)="verifyEmailOtp()" [disabled]="loading()">
+                Verify and sign in →
+              </button>
+              <button class="text-button" type="button"
+                      (click)="sendEmailOtp()" [disabled]="loading()">
+                Resend verification code
+              </button>
+            } @else {
+              <button class="submit-button" type="button"
+                      (click)="sendEmailOtp()" [disabled]="loading()">
+                Send email OTP →
+              </button>
+            }
+          </form>
+        }
+
+        @if (activeTab() === 'phone') {
+          <form [formGroup]="phoneOtpForm">
+            <label>
+              Registered phone number
+              <input type="tel" formControlName="phoneNumber"
+                     placeholder="Enter your registered number">
+            </label>
+
+            @if (phoneOtpSent()) {
+              <label>
+                Verification code
+                <input type="text" formControlName="otp"
+                       placeholder="Enter your OTP" maxlength="8">
+              </label>
+              <button class="submit-button" type="button"
+                      (click)="verifyPhoneOtp()" [disabled]="loading()">
+                Verify and sign in →
+              </button>
+              <button class="text-button" type="button"
+                      (click)="sendPhoneOtp()" [disabled]="loading()">
+                Resend verification code
+              </button>
+            } @else {
+              <button class="submit-button" type="button"
+                      (click)="sendPhoneOtp()" [disabled]="loading()">
+                Send phone OTP →
+              </button>
+            }
+          </form>
+        }
+
+        <div class="separator"><span>OR CONTINUE WITH</span></div>
+
+        <button type="button" class="google-button"
+                (click)="continueWithGoogle()">
+          <span class="google-mark">G</span>
+          Continue with Google
+        </button>
+
+        <p class="bottom-link">
+          New to Sajal Yoga?
+          <a routerLink="/register">Create an account</a>
+        </p>
+      }
+
+      @if (mode === 'register') {
+        <div class="form-heading">
+          <span class="eyebrow">START YOUR JOURNEY</span>
+          <h2>Create your <em>account.</em></h2>
+          <p>Join our community and discover mindful living.</p>
+        </div>
+
+        @if (!registrationOtpSent()) {
+          <form [formGroup]="registerForm" (ngSubmit)="register()">
+            <div class="form-row">
+              <label>
+                First name
+                <input type="text" formControlName="firstName"
+                       autocomplete="given-name">
+              </label>
+              <label>
+                Last name
+                <input type="text" formControlName="lastName"
+                       autocomplete="family-name">
+              </label>
+            </div>
+
+            <label>
+              Email address
+              <input type="email" formControlName="email"
+                     autocomplete="email">
+            </label>
+
+            <div class="form-row">
+              <label>
+                Country code
+                <input type="text" formControlName="countryCode">
+              </label>
+              <label>
+                Phone number
+                <input type="tel" formControlName="phoneNumber"
+                       autocomplete="tel">
+              </label>
+            </div>
+
+            <label>
+              Password
+              <input type="password" formControlName="password"
+                     autocomplete="new-password">
+              <small>Minimum 8 characters.</small>
+            </label>
+
+            <button class="submit-button" type="submit"
+                    [disabled]="loading()">Create account →</button>
+          </form>
+        } @else {
+          <div class="verification-panel">
+            <div class="verification-icon">✉</div>
+            <h3>Verify your email</h3>
+            <p>
+              Enter the verification code sent to
+              <strong>{{ registeredEmail() }}</strong>.
+            </p>
+
+            <form [formGroup]="registerOtpForm"
+                  (ngSubmit)="verifyRegistrationOtp()">
+              <label>
+                Email verification code
+                <input type="text" formControlName="otp"
+                       maxlength="8" placeholder="Enter OTP">
+              </label>
+              <button class="submit-button" type="submit"
+                      [disabled]="loading()">Verify account →</button>
+            </form>
+
+            <button type="button" class="text-button"
+                    (click)="resendRegistrationOtp()" [disabled]="loading()">
+              Resend code
+            </button>
+          </div>
+        }
+
+        <p class="bottom-link">
+          Already have an account?
+          <a routerLink="/login">Sign in</a>
+        </p>
+      }
+
+      @if (mode === 'forgot') {
+        <div class="form-heading">
+          <span class="eyebrow">ACCOUNT RECOVERY</span>
+          <h2>Reset your <em>password.</em></h2>
+          <p>We'll help you get back to your wellness journey.</p>
+        </div>
+
+        @if (!resetOtpSent()) {
+          <form [formGroup]="forgotEmailForm"
+                (ngSubmit)="requestPasswordReset()">
+            <label>
+              Registered email address
+              <input type="email" formControlName="email"
+                     placeholder="you@example.com">
+            </label>
+            <button class="submit-button" type="submit"
+                    [disabled]="loading()">Send reset code →</button>
+          </form>
+        } @else {
+          <div class="verification-panel">
+            <h3>Choose a new password</h3>
+            <p>Enter the reset code sent to {{ registeredEmail() }}.</p>
+
+            <form [formGroup]="resetForm" (ngSubmit)="resetPassword()">
+              <label>
+                Verification code
+                <input type="text" formControlName="otp"
+                       maxlength="8">
+              </label>
+              <label>
+                New password
+                <input type="password" formControlName="newPassword"
+                       autocomplete="new-password">
+              </label>
+              <label>
+                Confirm new password
+                <input type="password" formControlName="confirmPassword"
+                       autocomplete="new-password">
+              </label>
+              <button class="submit-button" type="submit"
+                      [disabled]="loading()">Reset password →</button>
+            </form>
+          </div>
+        }
+
+        <p class="bottom-link">
+          Remember your password?
+          <a routerLink="/login">Back to login</a>
+        </p>
+      }
+
+      @if (mode === 'oauth') {
+        <div class="oauth-panel">
+          @if (loading()) {
+            <div class="oauth-icon">✧</div>
+            <h2>Completing your <em>sign in...</em></h2>
+            <p>Please wait while we securely verify your account.</p>
+          } @else if (errorMessage()) {
+            <div class="oauth-icon">!</div>
+            <h2>Sign in <em>unsuccessful.</em></h2>
+            <p>{{ errorMessage() }}</p>
+            <a routerLink="/login" class="submit-button">Return to login</a>
+          }
+        </div>
+      }
+    </section>
+  </div>
+</div>
