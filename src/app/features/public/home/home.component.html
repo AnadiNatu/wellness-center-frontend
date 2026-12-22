@@ -1,0 +1,386 @@
+
+<div class="site-shell">
+
+  <header class="navbar">
+    <a class="brand" routerLink="/">
+      <span class="brand-icon">ॐ</span>
+      <span>
+        <strong>Sajal Yoga Classes</strong>
+        <small>Healthy Body · Calm Mind · Happy Life</small>
+      </span>
+    </a>
+
+    <nav class="nav-links">
+      <a href="#home">Home</a>
+      <a href="#about">About</a>
+      <a href="#services">Classes</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#testimonials">Testimonials</a>
+      <a href="#contact">Contact</a>
+    </nav>
+
+    <div class="nav-actions">
+      <a routerLink="/login" class="login-link">Login</a>
+      <a routerLink="/register" class="nav-cta">Join a Class ↗</a>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-content">
+        <span class="eyebrow">✦ FIND YOUR INNER BALANCE</span>
+        <h1>Discover the art of <em>living well.</em></h1>
+        <p>
+          Find balance, build strength and discover peace through
+          thoughtfully guided yoga and pranayama sessions.
+        </p>
+
+        <div class="hero-actions">
+          <a routerLink="/user/book" class="primary-button">Explore Classes ↗</a>
+          <a href="#about" class="secondary-button">Discover Our Journey</a>
+        </div>
+
+        <div class="hero-note">
+          <span class="note-dot"></span>
+          Breathe better. Live better. Every day.
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        @if (homeMedia().length > 0) {
+          <img [src]="homeMedia()[0].mediaUrl"
+               [alt]="homeMedia()[0].altText || homeMedia()[0].title">
+        } @else {
+          <div class="hero-placeholder">
+            <span>ॐ</span>
+            <p>Your journey to wellness begins here</p>
+          </div>
+        }
+
+        <div class="floating-card">
+          <span class="floating-icon">✺</span>
+          <div>
+            <strong>Mindful living</strong>
+            <small>A healthier you, one breath at a time</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="benefit-strip">
+      <div><span>✿</span> Mindful Movement</div>
+      <div><span>☼</span> Guided Pranayama</div>
+      <div><span>❋</span> Inner Balance</div>
+      <div><span>✧</span> Holistic Wellness</div>
+    </section>
+
+    <section class="section about-section" id="about">
+      <div class="section-image">
+        @if (aboutMedia().length > 0) {
+          <img [src]="aboutMedia()[0].mediaUrl"
+               [alt]="aboutMedia()[0].altText || aboutMedia()[0].title">
+        } @else {
+          <div class="image-placeholder">ॐ</div>
+        }
+      </div>
+
+      <div class="section-content">
+        <span class="eyebrow">OUR PHILOSOPHY</span>
+        <h2>A little time for yourself can change <em>everything.</em></h2>
+        <p>
+          At Sajal Yoga Classes, wellness is more than physical exercise.
+          It is a journey towards a stronger body, a calmer mind and a
+          happier life.
+        </p>
+        <p>
+          Whether you are beginning your yoga journey or deepening an
+          existing practice, our sessions help you find your own rhythm.
+        </p>
+        <a routerLink="/register" class="text-link">Begin your journey →</a>
+      </div>
+    </section>
+
+    <section class="section services-section" id="services">
+      <div class="section-heading">
+        <span class="eyebrow">MOVE · BREATHE · GROW</span>
+        <h2>Find the practice that <em>fits you.</em></h2>
+        <p>Explore sessions designed to support your personal wellness journey.</p>
+      </div>
+
+      <div class="service-grid">
+        @for (service of featuredServices(); track service.id) {
+          <article class="service-card featured-card">
+            @if (service.serviceImageUrl) {
+              <img [src]="service.serviceImageUrl" [alt]="service.serviceName">
+            } @else {
+              <div class="service-icon">✿</div>
+            }
+            <span class="service-type">{{ service.serviceType.replace('_', ' ') }}</span>
+            <h3>{{ service.serviceName }}</h3>
+            <p>{{ service.shortDescription }}</p>
+            <div class="service-meta">
+              <span>{{ service.durationMinutes }} min</span>
+              <span>{{ service.currency }} {{ service.price }}</span>
+            </div>
+            <button type="button" class="text-link"
+                    (click)="selectService(service.id)">
+              Explore session →
+            </button>
+          </article>
+        } @empty {
+          <p class="empty-state">Our featured sessions will be available soon.</p>
+        }
+
+        @for (service of services(); track service.id) {
+          @if (!service.isFeatured) {
+            <article class="service-card">
+              @if (service.serviceImageUrl) {
+                <img [src]="service.serviceImageUrl" [alt]="service.serviceName">
+              } @else {
+                <div class="service-icon">☼</div>
+              }
+              <span class="service-type">{{ service.serviceType.replace('_', ' ') }}</span>
+              <h3>{{ service.serviceName }}</h3>
+              <p>{{ service.shortDescription }}</p>
+              <div class="service-meta">
+                <span>{{ service.durationMinutes }} min</span>
+                <span>{{ service.currency }} {{ service.price }}</span>
+              </div>
+              <button type="button" class="text-link"
+                      (click)="selectService(service.id)">
+                Explore session →
+              </button>
+            </article>
+          }
+        }
+      </div>
+
+      @if (selectedService(); as selected) {
+        <div class="service-detail">
+          <button type="button" class="close-detail"
+                  (click)="selectedService.set(null)">✕</button>
+          <span class="eyebrow">SESSION DETAILS</span>
+          <h3>{{ selected.serviceName }}</h3>
+          <p>{{ selected.description }}</p>
+          <p>{{ selected.benefits }}</p>
+          <div class="detail-slots">
+            @for (slot of selected.availabilitySlots; track $index) {
+              <span>{{ slot.dayOfWeek }} · {{ formatTime(slot.startTime) }}</span>
+            }
+          </div>
+          <a routerLink="/user/book" class="primary-button">Book this session ↗</a>
+        </div>
+      }
+    </section>
+
+    <section class="quote-banner">
+      <span>“</span>
+      <h2>When you control your breath, you control your mind.</h2>
+      <p>Make space for stillness. Make space for yourself.</p>
+    </section>
+
+    <section class="section gallery-section" id="gallery">
+      <div class="section-heading">
+        <span class="eyebrow">A GLIMPSE INTO OUR WORLD</span>
+        <h2>Moments of <em>mindfulness.</em></h2>
+      </div>
+
+      <div class="gallery-grid">
+        @for (item of galleryMedia(); track item.id) {
+          <div class="gallery-item">
+            <img [src]="item.mediaUrl" [alt]="item.altText || item.title">
+          </div>
+        } @empty {
+          @for (item of featuredMedia(); track item.id) {
+            <div class="gallery-item">
+              <img [src]="item.mediaUrl" [alt]="item.altText || item.title">
+            </div>
+          }
+        }
+      </div>
+    </section>
+
+    <section class="section testimonials-section" id="testimonials">
+      <div class="section-heading">
+        <span class="eyebrow">KIND WORDS, REAL JOURNEYS</span>
+        <h2>Stories from our <em>community.</em></h2>
+      </div>
+
+      <div class="review-grid">
+        @for (review of featuredReviews(); track review.id) {
+          <article class="review-card">
+            <div class="stars">★★★★★</div>
+            <h3>{{ review.title || 'A wonderful experience' }}</h3>
+            <p>{{ review.comment }}</p>
+            <strong>{{ review.reviewerName }}</strong>
+            <small>{{ review.serviceName }}</small>
+          </article>
+        } @empty {
+          <p class="empty-state">Our community stories will appear here soon.</p>
+        }
+      </div>
+
+      <button type="button" class="secondary-button review-toggle"
+              (click)="toggleAllReviews()">
+        {{ showAllReviews() ? 'Hide all reviews' : 'Read all reviews' }}
+      </button>
+
+      @if (showAllReviews()) {
+        <div class="all-reviews">
+          <label for="reviewService">Filter by class</label>
+          <select id="reviewService"
+        #reviewFilter
+        [value]="selectedServiceFilter()"
+        (change)="filterReviews(reviewFilter.value)">
+            <option value="">All classes</option>
+            @for (service of services(); track service.id) {
+              <option [value]="service.id">{{ service.serviceName }}</option>
+            }
+          </select>
+
+          @if (reviewLoading()) {
+            <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+          }
+
+          <div class="review-grid">
+            @for (review of reviews(); track review.id) {
+              <article class="review-card">
+                <div class="stars">{{ '★'.repeat(review.rating) }}</div>
+                <h3>{{ review.title }}</h3>
+                <p>{{ review.comment }}</p>
+                <strong>{{ review.reviewerName }}</strong>
+                <small>{{ review.serviceName }}</small>
+              </article>
+            } @empty {
+              <p>No reviews found.</p>
+            }
+          </div>
+
+          <div class="pagination">
+            <button type="button" (click)="previousReviews()"
+                    [disabled]="reviewPage() === 0">← Previous</button>
+            <span>Page {{ reviewPage() + 1 }}</span>
+            <button type="button" (click)="nextReviews()"
+                    [disabled]="!canLoadMoreReviews()">Next →</button>
+          </div>
+        </div>
+      }
+    </section>
+
+    <section class="contact-section" id="contact">
+      <div class="contact-intro">
+        <span class="eyebrow">LET'S CONNECT</span>
+        <h2>Every journey begins with a <em>conversation.</em></h2>
+        <p>Have a question about classes or bookings? We'd love to hear from you.</p>
+        <div class="contact-decoration">ॐ</div>
+      </div>
+
+      <form class="contact-form" [formGroup]="contactForm"
+            (ngSubmit)="submitContact()">
+        <h3>Send us a message</h3>
+
+        <div class="form-row">
+          <label>
+            Your name *
+            <input type="text" formControlName="name" maxlength="100">
+          </label>
+          <label>
+            Email address *
+            <input type="email" formControlName="email">
+          </label>
+        </div>
+
+        <div class="form-row">
+          <label>
+            Phone number
+            <input type="tel" formControlName="phoneNumber" maxlength="30">
+          </label>
+          <label>
+            Category
+            <select formControlName="category">
+              <option value="GENERAL">General enquiry</option>
+              <option value="CLASSES">Yoga classes</option>
+              <option value="BOOKING">Bookings</option>
+              <option value="FEEDBACK">Feedback</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </label>
+        </div>
+
+        <label>
+          Subject *
+          <input type="text" formControlName="subject" maxlength="150">
+        </label>
+
+        <label>
+          Your message *
+          <textarea formControlName="message" rows="5" maxlength="3000"></textarea>
+        </label>
+
+        <button type="submit" class="primary-button"
+                [disabled]="contactLoading()">
+          {{ contactLoading() ? 'Sending...' : 'Send message ↗' }}
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-main">
+      <div class="footer-brand">
+        <span>ॐ</span>
+        <h3>Sajal Yoga Classes</h3>
+        <p>Healthy Body · Calm Mind · Happy Life</p>
+      </div>
+
+      <div>
+        <h4>Explore</h4>
+        <a href="#about">About us</a>
+        <a href="#services">Our classes</a>
+        <a href="#gallery">Gallery</a>
+      </div>
+
+      <div>
+        <h4>Get started</h4>
+        <a routerLink="/login">Login</a>
+        <a routerLink="/register">Register</a>
+        <a routerLink="/user/book">Book a session</a>
+      </div>
+
+      <div>
+        <h4>System status</h4>
+        <div class="status-row">
+          <span>Application</span>
+          <span [class.up]="healthStatus().status === 'UP'"
+                [class.down]="healthStatus().status === 'DOWN'">
+            {{ healthStatus().status }}
+          </span>
+        </div>
+        <div class="status-row">
+          <span>Database</span>
+          <span [class.up]="databaseStatus().status === 'UP'"
+                [class.down]="databaseStatus().status === 'DOWN'">
+            {{ databaseStatus().status }}
+          </span>
+        </div>
+        <div class="status-row">
+          <span>Redis</span>
+          <span [class.up]="redisStatus().status === 'UP'"
+                [class.down]="redisStatus().status === 'DOWN'">
+            {{ redisStatus().status }}
+          </span>
+        </div>
+        <small>{{ testMessage() }}</small>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© {{ 2026 }} Sajal Yoga Classes. All rights reserved.</span>
+      <span>Breathe Well · Live Better</span>
+    </div>
+  </footer>
+</div>
