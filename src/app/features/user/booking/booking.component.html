@@ -1,0 +1,358 @@
+
+<div class="booking-page">
+
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">MAKE TIME FOR YOURSELF</span>
+      <h1>Book a <em>Session</em></h1>
+      <p>Choose your practice, find a suitable time and begin your wellness journey.</p>
+    </div>
+
+    <a routerLink="/user/bookings" class="outline-button">
+      My bookings ↗
+    </a>
+  </header>
+
+  @if (loadingServices() || loadingSessions() || booking()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+
+  <div class="step-indicator">
+    <div class="step" [class.active]="currentStep() >= 1"
+         [class.completed]="currentStep() > 1">
+      <span>1</span>
+      <div><strong>Choose service</strong><small>Your practice</small></div>
+    </div>
+
+    <div class="step-line"></div>
+
+    <div class="step" [class.active]="currentStep() >= 2"
+         [class.completed]="currentStep() > 2">
+      <span>2</span>
+      <div><strong>Select session</strong><small>Date and time</small></div>
+    </div>
+
+    <div class="step-line"></div>
+
+    <div class="step" [class.active]="currentStep() >= 3">
+      <span>3</span>
+      <div><strong>Confirm booking</strong><small>Your details</small></div>
+    </div>
+  </div>
+
+  @if (result(); as bookingResult) {
+    <section class="success-card glass-card">
+      <div class="success-symbol">✓</div>
+      <span class="eyebrow">BOOKING SUBMITTED</span>
+      <h2>Your wellness journey is one step closer.</h2>
+      <p>Your booking has been received and is awaiting approval.</p>
+
+      <div class="booking-result">
+        <div>
+          <span>Booking reference</span>
+          <strong>{{ bookingResult.bookingReference }}</strong>
+        </div>
+        <div>
+          <span>Service</span>
+          <strong>{{ bookingResult.serviceName }}</strong>
+        </div>
+        <div>
+          <span>Date</span>
+          <strong>{{ bookingResult.appointmentDate | date:'mediumDate' }}</strong>
+        </div>
+        <div>
+          <span>Time</span>
+          <strong>{{ bookingResult.startTime.slice(0, 5) }}</strong>
+        </div>
+        <div>
+          <span>Participants</span>
+          <strong>{{ bookingResult.numberOfParticipants }}</strong>
+        </div>
+        <div>
+          <span>Status</span>
+          <strong class="pending-status">{{ bookingResult.appointmentStatus }}</strong>
+        </div>
+      </div>
+
+      <div class="success-actions">
+        <a routerLink="/user/bookings" class="primary-button">View my bookings →</a>
+        <button class="outline-button" type="button" (click)="bookAnother()">
+          Book another session
+        </button>
+      </div>
+    </section>
+  } @else {
+
+    @if (currentStep() === 1) {
+      <section class="section-container">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">STEP ONE</span>
+            <h2>Choose your practice</h2>
+            <p>Explore the wellness sessions available at Sajal Yoga Classes.</p>
+          </div>
+          <span class="count-label">{{ services().length }} services</span>
+        </div>
+
+        @if (loadingServices()) {
+          <div class="loading-state">Loading wellness services...</div>
+        } @else if (services().length === 0) {
+          <div class="empty-state">
+            <h3>No services currently available</h3>
+            <p>Please check again later.</p>
+            <button class="primary-button" type="button" (click)="loadServices()">
+              Refresh services
+            </button>
+          </div>
+        } @else {
+          <div class="service-grid">
+            @for (service of services(); track service.id) {
+              <article class="service-card glass-card">
+                @if (service.serviceImageUrl) {
+                  <img [src]="service.serviceImageUrl"
+                       [alt]="service.serviceName"
+                       class="service-image">
+                } @else {
+                  <div class="service-placeholder">✧</div>
+                }
+
+                <div class="service-content">
+                  <div class="service-meta">
+                    <span>{{ service.serviceType.replace('_', ' ') }}</span>
+                    <span>{{ service.difficultyLevel.replace('_', ' ') }}</span>
+                  </div>
+
+                  <h3>{{ service.serviceName }}</h3>
+                  <p>{{ service.shortDescription || service.description || 'Discover a mindful approach to your wellbeing.' }}</p>
+
+                  <div class="service-details">
+                    <div>
+                      <strong>{{ service.durationMinutes }} min</strong>
+                      <small>Duration</small>
+                    </div>
+                    <div>
+                      <strong>{{ service.currency }} {{ service.price }}</strong>
+                      <small>Price</small>
+                    </div>
+                    <div>
+                      <strong>{{ service.maxParticipants }}</strong>
+                      <small>Max seats</small>
+                    </div>
+                  </div>
+
+                  <button class="primary-button full-button"
+                          type="button" (click)="chooseService(service)">
+                    Choose this service →
+                  </button>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    @if (currentStep() === 2) {
+      <section class="section-container">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">STEP TWO</span>
+            <h2>Select your session</h2>
+            <p>
+              {{ selectedService()?.serviceName }}
+            </p>
+          </div>
+          <button class="text-button" type="button" (click)="backToServices()">
+            ← Change service
+          </button>
+        </div>
+
+        <div class="glass-card date-filter">
+          <form [formGroup]="dateForm" (ngSubmit)="loadSessions()">
+            <label>
+              From
+              <input type="date" formControlName="from"
+                     [min]="today" [max]="maxDate">
+            </label>
+
+            <label>
+              To
+              <input type="date" formControlName="to"
+                     [min]="dateForm.controls.from.value" [max]="maxDate">
+            </label>
+
+            <button class="primary-button" type="submit"
+                    [disabled]="loadingSessions()">
+              Find available sessions
+            </button>
+          </form>
+          <small>Choose a range of up to 31 days.</small>
+        </div>
+
+        @if (loadingSessions()) {
+          <div class="loading-state">Finding available sessions...</div>
+        } @else if (sessions().length === 0) {
+          <div class="empty-state glass-card">
+            <div class="empty-symbol">☀</div>
+            <h3>No sessions found</h3>
+            <p>Try another date range to find available sessions.</p>
+          </div>
+        } @else {
+          <div class="session-grid">
+            @for (session of sessions(); track session.sessionGroupId) {
+              <article class="session-card glass-card"
+                       [class.unavailable]="!session.bookable || session.remainingSeats < 1">
+
+                <div class="session-date">
+                  <span>{{ session.date | date:'EEE' }}</span>
+                  <strong>{{ session.date | date:'dd' }}</strong>
+                  <small>{{ session.date | date:'MMM yyyy' }}</small>
+                </div>
+
+                <div class="session-info">
+                  <h3>{{ session.startTime.slice(0, 5) }} – {{ session.endTime.slice(0, 5) }}</h3>
+                  <p>{{ session.location || 'Location to be confirmed' }}</p>
+                  @if (session.meetingPlatform) {
+                    <small>{{ session.meetingPlatform }}</small>
+                  }
+
+                  <div class="seat-information">
+                    <span>{{ session.reservedSeats }} reserved</span>
+                    <span>{{ session.remainingSeats }} seats left</span>
+                  </div>
+                </div>
+
+                <button class="primary-button"
+                        type="button"
+                        [disabled]="!session.bookable || session.remainingSeats < 1"
+                        (click)="chooseSession(session)">
+                  {{ session.bookable && session.remainingSeats > 0 ? 'Select session' : 'Unavailable' }}
+                </button>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    @if (currentStep() === 3) {
+      <section class="section-container confirmation-layout">
+        <div class="glass-card confirmation-form">
+
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">STEP THREE</span>
+              <h2>Complete your booking</h2>
+              <p>Tell us who will be joining the session.</p>
+            </div>
+          </div>
+
+          <div class="booking-type-selector">
+            <button type="button"
+                    [class.active]="bookingType() === 'INDIVIDUAL'"
+                    (click)="setBookingType('INDIVIDUAL')">
+              <span>♙</span>
+              <strong>Individual</strong>
+              <small>One participant</small>
+            </button>
+
+            <button type="button"
+                    [disabled]="maxParticipants < 2"
+                    [class.active]="bookingType() === 'GROUP'"
+                    (click)="setBookingType('GROUP')">
+              <span>♧</span>
+              <strong>Group</strong>
+              <small>Two or more participants</small>
+            </button>
+          </div>
+
+          <form [formGroup]="bookingForm" (ngSubmit)="submitBooking()">
+
+            @if (bookingType() === 'GROUP') {
+              <label>
+                Number of participants
+                <input type="number" formControlName="numberOfParticipants"
+                       min="2" [max]="maxParticipants">
+                <small>Minimum 2 · Maximum {{ maxParticipants }} available seats</small>
+              </label>
+
+              <label>
+                Participant names (optional)
+                <textarea rows="4" formControlName="participantNames"
+                          placeholder="Enter one participant name per line"></textarea>
+                <small>{{ participantNames.length }} names entered · Maximum {{ participantCount }}</small>
+              </label>
+
+              <label>
+                Participant phone numbers (optional)
+                <textarea rows="3" formControlName="participantPhones"
+                          placeholder="Enter one phone number per line, in the same order as names"></textarea>
+              </label>
+            }
+
+            <label>
+              Additional notes (optional)
+              <textarea rows="4" formControlName="userNotes"
+                        placeholder="Any preferences or information you'd like us to know?"></textarea>
+            </label>
+
+            <div class="form-actions">
+              <button type="button" class="outline-button"
+                      (click)="backToSessions()">
+                ← Back
+              </button>
+
+              <button type="submit" class="primary-button"
+                      [disabled]="booking() || !selectedSession()?.bookable">
+                {{ booking() ? 'Submitting...' : 'Confirm booking →' }}
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <aside class="glass-card booking-summary">
+          <span class="eyebrow">BOOKING SUMMARY</span>
+          <h3>{{ selectedService()?.serviceName }}</h3>
+
+          @if (selectedSession(); as session) {
+            <div class="summary-item">
+              <span>Date</span>
+              <strong>{{ session.date | date:'fullDate' }}</strong>
+            </div>
+
+            <div class="summary-item">
+              <span>Time</span>
+              <strong>{{ session.startTime.slice(0, 5) }} – {{ session.endTime.slice(0, 5) }}</strong>
+            </div>
+
+            <div class="summary-item">
+              <span>Location</span>
+              <strong>{{ session.location || 'To be confirmed' }}</strong>
+            </div>
+
+            <div class="summary-item">
+              <span>Booking type</span>
+              <strong>{{ bookingType() }}</strong>
+            </div>
+
+            <div class="summary-item">
+              <span>Participants</span>
+              <strong>{{ participantCount }}</strong>
+            </div>
+
+            <div class="summary-item">
+              <span>Remaining seats before booking</span>
+              <strong>{{ session.remainingSeats }}</strong>
+            </div>
+          }
+
+          <div class="summary-note">
+            <strong>Important</strong>
+            <p>Your booking will initially be marked as PENDING. You will receive confirmation after approval.</p>
+          </div>
+        </aside>
+      </section>
+    }
+  }
+
+</div>
