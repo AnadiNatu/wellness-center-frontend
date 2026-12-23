@@ -1,0 +1,495 @@
+
+<div class="bookings-page">
+
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">YOUR WELLNESS JOURNEY</span>
+      <h1>My <em>Bookings</em></h1>
+      <p>Keep track of your sessions, manage reservations and share your experience.</p>
+    </div>
+  </header>
+
+  @if (loadingBookings() || loadingReviews() || loadingDetail()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+
+  <mat-tab-group class="wellness-tabs" animationDuration="200ms"
+                 (selectedIndexChange)="closeDetail()">
+
+    <!-- BOOKINGS TAB -->
+
+    <mat-tab label="My Bookings">
+      <div class="tab-content">
+
+        <div class="booking-toolbar">
+          <div>
+            <span class="eyebrow">SESSION HISTORY</span>
+            <h2>Your reservations</h2>
+          </div>
+
+          <label class="filter-control">
+  Filter status
+  <select #statusFilter
+          [value]="selectedStatus()"
+          (change)="filterStatus(statusFilter.value)">
+    <option value="">All bookings</option>
+    @for (status of statuses; track status) {
+      <option [value]="status">{{ status }}</option>
+    }
+  </select>
+</label>
+        </div>
+
+        @if (loadingBookings()) {
+          <div class="loading-state">Loading your bookings...</div>
+        } @else if (bookings().length === 0) {
+          <div class="empty-state glass-card">
+            <div class="empty-icon">☀</div>
+            <h3>No bookings found</h3>
+            <p>You haven't made any bookings for this selection yet.</p>
+            <a routerLink="/user/book" class="primary-button">Explore sessions →</a>
+          </div>
+        } @else {
+
+          <div class="booking-list">
+            @for (booking of bookings(); track booking.id) {
+              <article class="booking-card glass-card">
+
+                <div class="booking-date">
+                  <span>{{ booking.appointmentDate | date:'MMM' }}</span>
+                  <strong>{{ booking.appointmentDate | date:'dd' }}</strong>
+                  <small>{{ booking.appointmentDate | date:'yyyy' }}</small>
+                </div>
+
+                <div class="booking-information">
+                  <span class="booking-reference">
+                    {{ booking.bookingReference }}
+                  </span>
+
+                  <h3>{{ booking.serviceName }}</h3>
+
+                  <div class="booking-meta">
+                    <span>◷ {{ booking.startTime.slice(0, 5) }} – {{ booking.endTime.slice(0, 5) }}</span>
+                    <span>♧ {{ booking.numberOfParticipants }} participant(s)</span>
+                    <span>{{ booking.bookingType }}</span>
+                  </div>
+                </div>
+
+                <div class="booking-actions">
+                  <span class="status-pill"
+                        [ngClass]="'status-' + booking.appointmentStatus.toLowerCase()">
+                    {{ booking.appointmentStatus }}
+                  </span>
+
+                  <button type="button" class="outline-button"
+                          (click)="openBooking(booking)">
+                    View details →
+                  </button>
+                </div>
+
+              </article>
+            }
+          </div>
+
+          <div class="pagination">
+            <button type="button" class="outline-button"
+                    [disabled]="bookingPage() === 0 || loadingBookings()"
+                    (click)="previousBookingsPage()">
+              ← Previous
+            </button>
+
+            <span>Page {{ bookingPage() + 1 }}</span>
+
+            <button type="button" class="outline-button"
+                    [disabled]="bookings().length < pageSize || loadingBookings()"
+                    (click)="nextBookingsPage()">
+              Next →
+            </button>
+          </div>
+        }
+
+        <!-- INLINE BOOKING DETAIL -->
+
+        @if (selectedBooking(); as booking) {
+          <section class="detail-panel glass-card">
+
+            <div class="detail-header">
+              <div>
+                <span class="eyebrow">BOOKING DETAILS</span>
+                <h2>{{ booking.serviceName }}</h2>
+                <p>{{ booking.bookingReference }}</p>
+              </div>
+
+              <button class="close-button" type="button"
+                      (click)="closeDetail()">✕</button>
+            </div>
+
+            <div class="detail-grid">
+
+              <div class="detail-item">
+                <span>Appointment date</span>
+                <strong>{{ booking.appointmentDate | date:'fullDate' }}</strong>
+              </div>
+
+              <div class="detail-item">
+                <span>Session time</span>
+                <strong>{{ booking.startTime.slice(0, 5) }} – {{ booking.endTime.slice(0, 5) }}</strong>
+              </div>
+
+              <div class="detail-item">
+                <span>Booking type</span>
+                <strong>{{ booking.bookingType }}</strong>
+              </div>
+
+              <div class="detail-item">
+                <span>Participants</span>
+                <strong>{{ booking.numberOfParticipants }}</strong>
+              </div>
+
+              <div class="detail-item">
+                <span>Status</span>
+                <strong>{{ booking.appointmentStatus }}</strong>
+              </div>
+
+              <div class="detail-item">
+                <span>Maximum participants</span>
+                <strong>{{ booking.maxParticipants ?? 'Not specified' }}</strong>
+              </div>
+
+              <div class="detail-item">
+                <span>Location</span>
+                <strong>{{ booking.location || 'Not provided' }}</strong>
+              </div>
+
+              <div class="detail-item">
+                <span>Meeting platform</span>
+                <strong>{{ booking.meetingPlatform || 'Not specified' }}</strong>
+              </div>
+
+            </div>
+
+            @if (booking.participantDetails.length > 0) {
+              <div class="detail-subsection">
+                <h3>Participant details</h3>
+
+                <div class="participant-list">
+                  @for (participant of booking.participantDetails; track $index) {
+                    <div class="participant-item">
+                      <span>{{ $index + 1 }}</span>
+                      <strong>{{ participant.name }}</strong>
+                      <small>{{ participant.phone || 'Phone not provided' }}</small>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            @if (booking.userNotes) {
+              <div class="detail-subsection">
+                <h3>Your notes</h3>
+                <p class="detail-note">{{ booking.userNotes }}</p>
+              </div>
+            }
+
+            @if (booking.appointmentStatus === 'APPROVED') {
+              <div class="meeting-panel">
+                <h3>Your session is approved</h3>
+
+                @if (booking.meetingLink) {
+                  <a [href]="booking.meetingLink" target="_blank"
+                     rel="noopener noreferrer" class="primary-button">
+                    Join your session ↗
+                  </a>
+                } @else {
+                  <p>Your session link or meeting instructions have not been provided yet.</p>
+                }
+
+                @if (booking.location) {
+                  <p>Location: {{ booking.location }}</p>
+                }
+
+                @if (booking.meetingPlatform) {
+                  <p>Platform: {{ booking.meetingPlatform }}</p>
+                }
+              </div>
+            }
+
+            @if (booking.appointmentStatus === 'REJECTED' && booking.rejectionReason) {
+              <div class="reason-panel rejected-reason">
+                <strong>Booking rejection reason</strong>
+                <p>{{ booking.rejectionReason }}</p>
+              </div>
+            }
+
+            @if (booking.appointmentStatus === 'CANCELLED' && booking.cancellationReason) {
+              <div class="reason-panel">
+                <strong>Cancellation reason</strong>
+                <p>{{ booking.cancellationReason }}</p>
+              </div>
+            }
+
+            <div class="detail-actions">
+
+              @if (booking.appointmentStatus === 'PENDING' ||
+                   booking.appointmentStatus === 'APPROVED') {
+                <button type="button" class="danger-button"
+                        (click)="toggleCancelForm()">
+                  Cancel booking
+                </button>
+              }
+
+              @if (booking.appointmentStatus === 'COMPLETED' &&
+                   !hasReview(booking.id)) {
+                <button type="button" class="primary-button"
+                        (click)="toggleReviewForm()">
+                  ✧ Write a review
+                </button>
+              }
+
+              @if (booking.appointmentStatus === 'COMPLETED' &&
+                   hasReview(booking.id)) {
+                <span class="review-submitted">
+                  ✓ Review already submitted
+                </span>
+              }
+
+            </div>
+
+            <!-- CANCELLATION FORM -->
+
+            @if (showCancelForm()) {
+              <div class="inline-form cancel-form">
+                <h3>Cancel your reservation</h3>
+                <p>Please provide a reason if applicable.</p>
+
+                <form [formGroup]="cancelForm" (ngSubmit)="cancelBooking()">
+                  <label>
+                    Cancellation reason (optional)
+                    <textarea rows="3" formControlName="reason"
+                              placeholder="Tell us why you are cancelling..."></textarea>
+                  </label>
+
+                  <div class="form-actions">
+                    <button type="button" class="outline-button"
+                            (click)="toggleCancelForm()">
+                      Keep booking
+                    </button>
+
+                    <button type="submit" class="danger-button"
+                            [disabled]="cancelling()">
+                      {{ cancelling() ? 'Cancelling...' : 'Confirm cancellation' }}
+                    </button>
+                  </div>
+                </form>
+
+                <small>Cancellation is subject to the center's booking cancellation policy.</small>
+              </div>
+            }
+
+            <!-- REVIEW SUBMISSION FORM -->
+
+            @if (showReviewForm()) {
+              <div class="inline-form review-form">
+                <span class="eyebrow">SHARE YOUR EXPERIENCE</span>
+                <h3>How was your session?</h3>
+                <p>Your feedback helps others discover their wellness journey.</p>
+
+                <form [formGroup]="reviewForm" (ngSubmit)="submitReview()">
+
+                  <label>
+                    Your rating
+                    <select formControlName="rating">
+                      <option [ngValue]="5">★★★★★ - Excellent</option>
+                      <option [ngValue]="4">★★★★ - Very good</option>
+                      <option [ngValue]="3">★★★ - Good</option>
+                      <option [ngValue]="2">★★ - Fair</option>
+                      <option [ngValue]="1">★ - Needs improvement</option>
+                    </select>
+                  </label>
+
+                  <label>
+                    Review title (optional)
+                    <input type="text" formControlName="title"
+                           placeholder="Give your experience a title">
+                  </label>
+
+                  <label>
+                    Your experience (optional)
+                    <textarea rows="4" formControlName="comment"
+                              placeholder="Share your thoughts..."></textarea>
+                  </label>
+
+                  <div class="form-actions">
+                    <button type="button" class="outline-button"
+                            (click)="toggleReviewForm()">
+                      Cancel
+                    </button>
+
+                    <button type="submit" class="primary-button"
+                            [disabled]="submittingReview()">
+                      {{ submittingReview() ? 'Submitting...' : 'Submit review →' }}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            }
+
+          </section>
+        }
+      </div>
+    </mat-tab>
+
+    <!-- MY REVIEWS TAB -->
+
+    <mat-tab label="My Reviews">
+      <div class="tab-content">
+
+        <div class="booking-toolbar">
+          <div>
+            <span class="eyebrow">YOUR FEEDBACK</span>
+            <h2>Reviews and experiences</h2>
+            <p>See your submitted reviews and their moderation progress.</p>
+          </div>
+        </div>
+
+        @if (loadingReviews()) {
+          <div class="loading-state">Loading your reviews...</div>
+        } @else if (reviews().length === 0) {
+          <div class="empty-state glass-card">
+            <div class="empty-icon">✧</div>
+            <h3>No reviews yet</h3>
+            <p>After completing a session, you can share your experience here.</p>
+          </div>
+        } @else {
+
+          <div class="review-list">
+            @for (review of reviews(); track review.id) {
+              <article class="review-card glass-card">
+
+                <div class="review-header">
+                  <div>
+                    <span class="eyebrow">{{ review.serviceName }}</span>
+                    <h3>{{ review.title || 'Your wellness experience' }}</h3>
+                  </div>
+
+                  <span class="status-pill"
+                        [ngClass]="'status-' + reviewStatus(review).toLowerCase()">
+                    {{ reviewStatus(review) }}
+                  </span>
+                </div>
+
+                <div class="rating-display">
+                  <span class="stars">{{ '★'.repeat(review.rating) }}{{ '☆'.repeat(5 - review.rating) }}</span>
+                  <span>{{ review.rating }}/5</span>
+                </div>
+
+                <p class="review-comment">
+                  {{ review.comment || 'No written comment provided.' }}
+                </p>
+
+                @if (review.adminReply) {
+                  <div class="admin-reply">
+                    <strong>Reply from Sajal Yoga Classes</strong>
+                    <p>{{ review.adminReply }}</p>
+                  </div>
+                }
+
+                <div class="review-footer">
+                  <small>Submitted {{ review.createdAt | date:'mediumDate' }}</small>
+
+                  <button class="outline-button" type="button"
+                          (click)="openEditReview(review)">
+                    Edit review
+                  </button>
+                </div>
+
+              </article>
+            }
+          </div>
+
+          <div class="pagination">
+            <button type="button" class="outline-button"
+                    [disabled]="reviewPage() === 0 || loadingReviews()"
+                    (click)="previousReviewsPage()">
+              ← Previous
+            </button>
+
+            <span>Page {{ reviewPage() + 1 }}</span>
+
+            <button type="button" class="outline-button"
+                    [disabled]="reviews().length < pageSize || loadingReviews()"
+                    (click)="nextReviewsPage()">
+              Next →
+            </button>
+          </div>
+        }
+
+        <!-- INLINE REVIEW EDITOR -->
+
+        @if (editingReview(); as review) {
+          <section class="detail-panel glass-card">
+
+            <div class="detail-header">
+              <div>
+                <span class="eyebrow">EDIT YOUR FEEDBACK</span>
+                <h2>{{ review.serviceName }}</h2>
+              </div>
+
+              <button class="close-button" type="button"
+                      (click)="closeEditReview()">✕</button>
+            </div>
+
+            <div class="moderation-notice">
+              <strong>Important: Review moderation</strong>
+              <p>
+                Updating your review will send it back to the moderation queue.
+                It may no longer appear publicly until approved again.
+              </p>
+            </div>
+
+            <form [formGroup]="editReviewForm" (ngSubmit)="updateReview()"
+                  class="edit-review-form">
+
+              <label>
+                Rating
+                <select formControlName="rating">
+                  <option [ngValue]="5">★★★★★ - Excellent</option>
+                  <option [ngValue]="4">★★★★ - Very good</option>
+                  <option [ngValue]="3">★★★ - Good</option>
+                  <option [ngValue]="2">★★ - Fair</option>
+                  <option [ngValue]="1">★ - Needs improvement</option>
+                </select>
+              </label>
+
+              <label>
+                Review title
+                <input type="text" formControlName="title">
+              </label>
+
+              <label>
+                Review comment
+                <textarea rows="5" formControlName="comment"></textarea>
+              </label>
+
+              <div class="form-actions">
+                <button type="button" class="outline-button"
+                        (click)="closeEditReview()">
+                  Discard
+                </button>
+
+                <button type="submit" class="primary-button"
+                        [disabled]="updatingReview()">
+                  {{ updatingReview() ? 'Updating...' : 'Save review →' }}
+                </button>
+              </div>
+            </form>
+
+          </section>
+        }
+
+      </div>
+    </mat-tab>
+
+  </mat-tab-group>
+
+</div>
