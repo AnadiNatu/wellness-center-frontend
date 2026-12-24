@@ -1,0 +1,300 @@
+
+<div class="profile-page">
+
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">YOUR PERSONAL SPACE</span>
+      <h1>My <em>Profile</em></h1>
+      <p>Manage your personal information and account preferences.</p>
+    </div>
+
+    <button class="outline-button" type="button"
+            (click)="refreshAccount()" [disabled]="loading()">
+      ↻ Refresh account
+    </button>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+
+  @if (user(); as account) {
+
+    <div class="profile-grid">
+
+      <aside class="profile-sidebar glass-card">
+
+        <div class="avatar-wrapper">
+          @if (photoPreview()) {
+            <img [src]="photoPreview()!" alt="Profile photo" class="avatar">
+          } @else {
+            <div class="avatar-placeholder">
+              {{ account.firstName.charAt(0) }}{{ account.lastName.charAt(0) }}
+            </div>
+          }
+        </div>
+
+        <h2>{{ account.firstName }} {{ account.lastName }}</h2>
+        <p class="user-email">{{ account.email }}</p>
+
+        <span class="role-label">{{ account.role }}</span>
+
+        <div class="photo-actions">
+          <label class="upload-button">
+            Choose photo
+            <input type="file" accept="image/jpeg,image/png,image/webp"
+                   (change)="selectPhoto($event)">
+          </label>
+
+          @if (selectedPhoto()) {
+            <button class="primary-button" type="button"
+                    (click)="uploadPhoto()" [disabled]="uploading()">
+              {{ uploading() ? 'Uploading...' : 'Save photo' }}
+            </button>
+          }
+
+          @if (account.profilePhotoUrl) {
+            <button class="danger-text" type="button"
+                    (click)="removePhoto()" [disabled]="deletingPhoto()">
+              Remove photo
+            </button>
+          }
+        </div>
+
+        <p class="photo-hint">JPEG, PNG or WEBP · Maximum 5 MB</p>
+
+        <div class="sidebar-divider"></div>
+
+        <div class="account-summary">
+          <div>
+            <span>Member since</span>
+            <strong>{{ account.createdAt | date:'mediumDate' }}</strong>
+          </div>
+          <div>
+            <span>Last login</span>
+            <strong>
+              {{ account.lastLoginAt ? (account.lastLoginAt | date:'medium') : 'Not available' }}
+            </strong>
+          </div>
+        </div>
+      </aside>
+
+      <main class="profile-main">
+
+        <section class="glass-card content-card">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">PERSONAL INFORMATION</span>
+              <h2>Profile details</h2>
+            </div>
+            <span class="section-icon">✧</span>
+          </div>
+
+          <form [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+
+            <div class="form-grid">
+              <label>
+                First name
+                <input type="text" formControlName="firstName">
+              </label>
+
+              <label>
+                Last name
+                <input type="text" formControlName="lastName">
+              </label>
+
+              <label>
+                Email address
+                <input type="email" [value]="account.email" disabled>
+                <small>Email address cannot be changed here.</small>
+              </label>
+
+              <label>
+                Phone number
+                <input type="tel" formControlName="phoneNumber">
+              </label>
+
+              <label>
+                Country code
+                <input type="text" formControlName="countryCode"
+                       placeholder="+91">
+              </label>
+
+              <label>
+                Date of birth
+                <input type="date" formControlName="dateOfBirth">
+              </label>
+
+              <label>
+                Gender
+                <select formControlName="gender">
+                  <option value="">Prefer not to say</option>
+                  @for (gender of genders; track gender) {
+                    <option [value]="gender">{{ gender }}</option>
+                  }
+                </select>
+              </label>
+
+              <label class="full-width">
+                Bio
+                <textarea rows="3" formControlName="bio"
+                          placeholder="Tell us a little about yourself..."></textarea>
+              </label>
+
+              <label class="full-width">
+                Address
+                <input type="text" formControlName="address">
+              </label>
+
+              <label>
+                City
+                <input type="text" formControlName="city">
+              </label>
+
+              <label>
+                State
+                <input type="text" formControlName="state">
+              </label>
+
+              <label>
+                Country
+                <input type="text" formControlName="country">
+              </label>
+
+              <label>
+                Postal code
+                <input type="text" formControlName="postalCode">
+              </label>
+            </div>
+
+            <div class="form-footer">
+              <button class="primary-button" type="submit"
+                      [disabled]="saving()">
+                {{ saving() ? 'Saving...' : 'Save changes →' }}
+              </button>
+            </div>
+
+          </form>
+        </section>
+
+        <section class="glass-card content-card">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">ACCOUNT SECURITY</span>
+              <h2>Account status</h2>
+            </div>
+          </div>
+
+          <div class="status-grid">
+            <div class="status-item">
+              <span>Email verified</span>
+              <strong [class.status-good]="account.emailVerified"
+                      [class.status-bad]="!account.emailVerified">
+                {{ account.emailVerified ? 'Verified' : 'Not verified' }}
+              </strong>
+            </div>
+
+            <div class="status-item">
+              <span>Phone verified</span>
+              <strong [class.status-good]="account.phoneVerified"
+                      [class.status-bad]="!account.phoneVerified">
+                {{ account.phoneVerified ? 'Verified' : 'Not verified' }}
+              </strong>
+            </div>
+
+            <div class="status-item">
+              <span>Account active</span>
+              <strong [class.status-good]="account.isActive"
+                      [class.status-bad]="!account.isActive">
+                {{ account.isActive ? 'Active' : 'Inactive' }}
+              </strong>
+            </div>
+
+            <div class="status-item">
+              <span>Account approved</span>
+              <strong [class.status-good]="account.isApproved"
+                      [class.status-bad]="!account.isApproved">
+                {{ account.isApproved ? 'Approved' : 'Pending / Not approved' }}
+              </strong>
+            </div>
+
+            <div class="status-item">
+              <span>Booking permission</span>
+              <strong [class.status-good]="account.isBookingEnabled"
+                      [class.status-bad]="!account.isBookingEnabled">
+                {{ account.isBookingEnabled ? 'Enabled' : 'Disabled' }}
+              </strong>
+            </div>
+
+            <div class="status-item">
+              <span>Review permission</span>
+              <strong [class.status-good]="account.isReviewEnabled"
+                      [class.status-bad]="!account.isReviewEnabled">
+                {{ account.isReviewEnabled ? 'Enabled' : 'Disabled' }}
+              </strong>
+            </div>
+
+            <div class="status-item">
+              <span>Notifications</span>
+              <strong [class.status-good]="account.isNotificationEnabled"
+                      [class.status-bad]="!account.isNotificationEnabled">
+                {{ account.isNotificationEnabled ? 'Enabled' : 'Disabled' }}
+              </strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="glass-card content-card">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">PROTECT YOUR ACCOUNT</span>
+              <h2>Change password</h2>
+            </div>
+            <span class="section-icon">♧</span>
+          </div>
+
+          <form [formGroup]="passwordForm" (ngSubmit)="changePassword()">
+
+            <div class="form-grid">
+              <label class="full-width">
+                Current password
+                <input type="password" formControlName="currentPassword"
+                       autocomplete="current-password">
+              </label>
+
+              <label>
+                New password
+                <input type="password" formControlName="newPassword"
+                       autocomplete="new-password">
+                <small>At least 8 characters.</small>
+              </label>
+
+              <label>
+                Confirm new password
+                <input type="password" formControlName="confirmPassword"
+                       autocomplete="new-password">
+              </label>
+            </div>
+
+            <div class="form-footer">
+              <button class="primary-button" type="submit"
+                      [disabled]="changingPassword()">
+                {{ changingPassword() ? 'Updating...' : 'Update password →' }}
+              </button>
+            </div>
+          </form>
+        </section>
+
+      </main>
+    </div>
+  } @else if (!loading()) {
+    <div class="empty-state">
+      <h2>Profile unavailable</h2>
+      <p>We couldn't load your account information.</p>
+      <button class="primary-button" type="button" (click)="loadProfile()">
+        Try again
+      </button>
+    </div>
+  }
+
+</div>
