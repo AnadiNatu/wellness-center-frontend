@@ -1,0 +1,293 @@
+
+<div class="admin-page">
+
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">SAJAL YOGA CLASSES · ADMINISTRATION</span>
+      <h1>Welcome to your <em>Dashboard</em></h1>
+      <p>Your wellness center at a glance. Monitor customers, bookings and performance.</p>
+    </div>
+
+    <button class="primary-button" type="button"
+            [disabled]="loading()"
+            (click)="loadDashboard(true)">
+      {{ refreshing() ? 'Refreshing...' : '↻ Refresh dashboard' }}
+    </button>
+  </header>
+
+  @if (loading() || loadingReport()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+
+  @if (dashboard(); as d) {
+
+    <section class="section-block">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">OVERVIEW</span>
+          <h2>Business performance</h2>
+        </div>
+        <small>Updated {{ d.generatedAt | date:'medium' }}</small>
+      </div>
+
+      <div class="stats-grid">
+
+        <article class="stat-card glass-card">
+          <span>Total customers</span>
+          <strong>{{ d.totalCustomers }}</strong>
+          <small>Registered accounts</small>
+        </article>
+
+        <article class="stat-card glass-card">
+          <span>New customers</span>
+          <strong>{{ d.newCustomersLast7Days }}</strong>
+          <small>Last 7 days</small>
+        </article>
+
+        <article class="stat-card glass-card">
+          <span>Active services</span>
+          <strong>{{ d.activeServices }}</strong>
+          <small>Available offerings</small>
+        </article>
+
+        <article class="stat-card glass-card">
+          <span>Pending approvals</span>
+          <strong>{{ d.pendingApprovals }}</strong>
+          <small>Awaiting attention</small>
+        </article>
+
+        <article class="stat-card glass-card">
+          <span>Upcoming appointments</span>
+          <strong>{{ d.upcomingAppointments }}</strong>
+          <small>Future reservations</small>
+        </article>
+
+        <article class="stat-card glass-card">
+          <span>Today's sessions</span>
+          <strong>{{ d.todaySessions }}</strong>
+          <small>Scheduled sessions</small>
+        </article>
+
+        <article class="stat-card glass-card">
+          <span>Today's participants</span>
+          <strong>{{ d.todayParticipants }}</strong>
+          <small>Total reserved seats</small>
+        </article>
+
+        <article class="stat-card glass-card">
+          <span>Average rating</span>
+          <strong>{{ d.averageRating | number:'1.1-2' }} <small>★</small></strong>
+          <small>Customer feedback</small>
+        </article>
+
+        <article class="stat-card glass-card">
+          <span>Pending reviews</span>
+          <strong>{{ d.pendingReviews }}</strong>
+          <small>Awaiting moderation</small>
+        </article>
+
+        <article class="stat-card glass-card">
+          <span>Approved reviews</span>
+          <strong>{{ d.approvedReviews }}</strong>
+          <small>Published feedback</small>
+        </article>
+
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">APPOINTMENTS</span>
+          <h2>Booking overview</h2>
+        </div>
+      </div>
+
+      <div class="status-grid glass-card">
+        @for (status of appointmentStatuses; track status) {
+          <div class="status-item">
+            <span class="status-dot" [ngClass]="'dot-' + status.toLowerCase()"></span>
+            <span>{{ status }}</span>
+            <strong>{{ statusCount(status) }}</strong>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <section class="section-block">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">CUSTOMER RELATIONSHIPS</span>
+        <h2>Customer segments</h2>
+        <p>Understand your customer base and booking behaviour.</p>
+      </div>
+    </div>
+
+    <div class="segment-grid">
+      @for (segment of segmentNames; track segment) {
+        <article class="segment-card glass-card">
+          <span>{{ segment.replace('_', ' ') }}</span>
+          <strong>{{ segmentCount(segment) }}</strong>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="section-block">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">ANALYTICS</span>
+        <h2>Business reports</h2>
+        <p>Choose a reporting period to explore your performance.</p>
+      </div>
+    </div>
+
+    <form class="report-filter glass-card"
+          [formGroup]="reportForm"
+          (ngSubmit)="loadReport()">
+
+      <label>
+        From
+        <input type="date" formControlName="from">
+      </label>
+
+      <label>
+        To
+        <input type="date" formControlName="to">
+      </label>
+
+      <button class="primary-button" type="submit"
+              [disabled]="loadingReport()">
+        {{ loadingReport() ? 'Generating...' : 'Generate report →' }}
+      </button>
+    </form>
+
+    @if (report(); as r) {
+
+      <div class="report-summary-grid">
+        <article class="stat-card glass-card">
+          <span>Total appointments</span>
+          <strong>{{ r.totalAppointments }}</strong>
+        </article>
+
+        <article class="stat-card glass-card">
+          <span>Seats booked</span>
+          <strong>{{ r.totalSeatsBooked }}</strong>
+        </article>
+
+        <article class="stat-card glass-card">
+          <span>Cancelled</span>
+          <strong>{{ r.cancelled }}</strong>
+        </article>
+
+        <article class="stat-card glass-card">
+          <span>Cancellation rate</span>
+          <strong>{{ r.cancellationRatePercent | number:'1.1-2' }}%</strong>
+        </article>
+      </div>
+
+      <div class="analytics-grid">
+
+        <article class="analytics-card glass-card">
+          <h3>Bookings per day</h3>
+
+          @if (r.bookingsPerDay.length) {
+            <div class="daily-list">
+              @for (day of r.bookingsPerDay; track day.date) {
+                <div class="daily-row">
+                  <span>{{ day.date | date:'dd MMM' }}</span>
+                  <div class="bar-track">
+                    <div class="bar-fill"
+                         [style.width.%]="dailyWidth(day.bookings)"></div>
+                  </div>
+                  <strong>{{ day.bookings }}</strong>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="empty-message">No booking activity for this period.</p>
+          }
+        </article>
+
+        <article class="analytics-card glass-card">
+          <h3>Review analytics</h3>
+
+          <div class="rating-overview">
+            <strong>{{ r.reviews.averageRating | number:'1.1-2' }}</strong>
+            <span>★★★★★</span>
+            <small>{{ r.reviews.approvedReviews }} approved reviews</small>
+          </div>
+
+          @for (rating of [5,4,3,2,1]; track rating) {
+            <div class="rating-row">
+              <span>{{ rating }} ★</span>
+              <div class="bar-track">
+                <div class="bar-fill"
+                     [style.width.%]="ratingWidth(rating)"></div>
+              </div>
+              <strong>{{ ratingCount(rating) }}</strong>
+            </div>
+          }
+
+          <div class="review-stats">
+            <span>Pending: {{ r.reviews.pending }}</span>
+            <span>Rejected: {{ r.reviews.rejected }}</span>
+            <span>Hidden: {{ r.reviews.hidden }}</span>
+          </div>
+        </article>
+
+      </div>
+
+      <article class="analytics-card glass-card">
+        <h3>Service popularity</h3>
+
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Bookings</th>
+                <th>Seats</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (service of r.servicePopularity; track service.serviceId) {
+                <tr>
+                  <td>{{ service.serviceName }}</td>
+                  <td>{{ service.bookings }}</td>
+                  <td>{{ service.seats }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="analytics-card glass-card">
+        <h3>Ratings by service</h3>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Reviews</th>
+                <th>Average rating</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (service of r.reviews.byService; track service.serviceId) {
+                <tr>
+                  <td>{{ service.serviceName }}</td>
+                  <td>{{ service.reviews }}</td>
+                  <td>★ {{ service.averageRating | number:'1.1-2' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+    }
+  </section>
+
+</div>
