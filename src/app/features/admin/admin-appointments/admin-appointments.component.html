@@ -1,0 +1,285 @@
+<section class="page-container">
+
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">ADMINISTRATION</span>
+      <h1>Appointments</h1>
+      <p>Manage bookings, approvals and customer sessions.</p>
+    </div>
+
+    <button class="primary-button" (click)="loadAppointments()">
+      Refresh
+    </button>
+  </header>
+
+  <section class="glass-panel filter-panel">
+    <form [formGroup]="filterForm" (ngSubmit)="loadAppointments()">
+
+      <div class="filter-grid">
+
+        <div class="field">
+          <label>Status</label>
+          <select formControlName="status">
+            <option value="">All statuses</option>
+            @for (status of statuses; track status) {
+              <option [value]="status">{{ status }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Appointment date</label>
+          <input type="date" formControlName="date">
+        </div>
+
+        <div class="field">
+          <label>Booking reference</label>
+          <input
+            type="text"
+            formControlName="ref"
+            placeholder="Enter booking reference">
+        </div>
+
+        <div class="filter-actions">
+          <button type="submit" class="primary-button">Apply</button>
+          <button type="button" class="secondary-button"
+                  (click)="resetFilters()">
+            Reset
+          </button>
+        </div>
+
+      </div>
+    </form>
+  </section>
+
+  <section class="glass-panel table-panel">
+
+    <div class="panel-heading">
+      <div>
+        <h2>Booking records</h2>
+        <p>{{ appointments().length }} appointments found</p>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <div class="empty-state">Loading appointments...</div>
+    } @else if (appointments().length === 0) {
+      <div class="empty-state">
+        <h3>No appointments found</h3>
+        <p>Try changing your filters.</p>
+      </div>
+    } @else {
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Booking</th>
+              <th>Customer</th>
+              <th>Service</th>
+              <th>Date & time</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (appointment of appointments(); track appointment.id) {
+              <tr>
+                <td>
+                  <strong>{{ appointment.bookingReference }}</strong>
+                  <small>{{ appointment.numberOfParticipants }} participant(s)</small>
+                </td>
+
+                <td>
+                  <strong>{{ appointment.customerName || 'Customer' }}</strong>
+                  <small>{{ appointment.customerEmail }}</small>
+                </td>
+
+                <td>{{ appointment.serviceName }}</td>
+
+                <td>
+                  {{ appointment.appointmentDate }}
+                  <small>
+                    {{ appointment.startTime }} – {{ appointment.endTime }}
+                  </small>
+                </td>
+
+                <td>{{ appointment.bookingType }}</td>
+
+                <td>
+                  <span class="status-pill"
+                        [ngClass]="statusClass(appointment.appointmentStatus)">
+                    {{ appointment.appointmentStatus }}
+                  </span>
+                </td>
+
+                <td>
+                  <button class="text-button"
+                          (click)="openAppointment(appointment)">
+                    Manage
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  @if (selectedAppointment(); as appointment) {
+    <div class="modal-backdrop" (click)="closeDetails()">
+      <section class="details-modal glass-panel"
+               (click)="$event.stopPropagation()">
+
+        <div class="modal-heading">
+          <div>
+            <span class="eyebrow">BOOKING DETAILS</span>
+            <h2>{{ appointment.bookingReference }}</h2>
+          </div>
+
+          <button class="close-button" (click)="closeDetails()">×</button>
+        </div>
+
+        <div class="details-grid">
+          <div>
+            <label>Customer</label>
+            <strong>{{ appointment.customerName }}</strong>
+            <small>{{ appointment.customerEmail }}</small>
+            <small>{{ appointment.customerPhone }}</small>
+          </div>
+
+          <div>
+            <label>Service</label>
+            <strong>{{ appointment.serviceName }}</strong>
+          </div>
+
+          <div>
+            <label>Appointment</label>
+            <strong>{{ appointment.appointmentDate }}</strong>
+            <small>{{ appointment.startTime }} – {{ appointment.endTime }}</small>
+          </div>
+
+          <div>
+            <label>Booking type</label>
+            <strong>{{ appointment.bookingType }}</strong>
+            <small>{{ appointment.numberOfParticipants }} participant(s)</small>
+          </div>
+        </div>
+
+        @if (appointment.participantDetails?.length) {
+          <div class="section-block">
+            <h3>Participants</h3>
+            @for (person of appointment.participantDetails; track $index) {
+              <p>{{ person.name }} <span>{{ person.phone }}</span></p>
+            }
+          </div>
+        }
+
+        <div class="section-block">
+          <h3>Booking actions</h3>
+
+          @if (appointment.appointmentStatus === 'PENDING') {
+            <div class="action-row">
+              <button class="primary-button"
+                      [disabled]="saving()"
+                      (click)="approve(appointment)">
+                Approve
+              </button>
+
+              <form [formGroup]="rejectionForm"
+                    (ngSubmit)="reject(appointment)"
+                    class="inline-form">
+                <input formControlName="reason"
+                       placeholder="Reason for rejection">
+                <button class="danger-button" type="submit"
+                        [disabled]="saving()">
+                  Reject
+                </button>
+              </form>
+            </div>
+          }
+
+          @if (appointment.appointmentStatus === 'APPROVED') {
+            <div class="action-row">
+              <button class="primary-button"
+                      [disabled]="saving()"
+                      (click)="complete(appointment)">
+                Mark completed
+              </button>
+
+              <form [formGroup]="cancellationForm"
+                    (ngSubmit)="cancel(appointment)"
+                    class="inline-form">
+                <input formControlName="reason"
+                       placeholder="Cancellation reason">
+                <button class="danger-button" type="submit"
+                        [disabled]="saving()">
+                  Cancel booking
+                </button>
+              </form>
+            </div>
+          }
+        </div>
+
+        <div class="section-block">
+          <h3>Reschedule</h3>
+
+          <form [formGroup]="rescheduleForm"
+                (ngSubmit)="reschedule(appointment)"
+                class="form-grid">
+            <input type="date" formControlName="appointmentDate">
+            <input type="time" formControlName="startTime">
+
+            <button class="secondary-button" type="submit"
+                    [disabled]="saving()">
+              Save new schedule
+            </button>
+          </form>
+        </div>
+
+        <div class="section-block">
+          <h3>Meeting information</h3>
+
+          <form [formGroup]="meetingForm"
+                (ngSubmit)="saveMeetingDetails(appointment)"
+                class="form-grid">
+
+            <input formControlName="meetingLink"
+                   placeholder="Meeting URL">
+
+            <input formControlName="meetingPlatform"
+                   placeholder="Platform (Zoom, Google Meet...)">
+
+            <input formControlName="location"
+                   placeholder="Physical location">
+
+            <button class="secondary-button" type="submit"
+                    [disabled]="saving()">
+              Save meeting details
+            </button>
+          </form>
+        </div>
+
+        <div class="section-block">
+          <h3>Admin notes</h3>
+
+          <form [formGroup]="notesForm" (ngSubmit)="saveNotes(appointment)">
+            <textarea formControlName="notes"
+                      rows="3"
+                      placeholder="Internal appointment notes"></textarea>
+
+            <button class="secondary-button" type="submit"
+                    [disabled]="saving()">
+              Save notes
+            </button>
+          </form>
+        </div>
+
+      </section>
+    </div>
+  }
+
+</section>
