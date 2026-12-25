@@ -1,0 +1,263 @@
+
+<div class="admin-page">
+
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">CUSTOMER RELATIONSHIPS</span>
+      <h1>Customer <em>Management</em></h1>
+      <p>Manage customer accounts, permissions and wellness activity.</p>
+    </div>
+  </header>
+
+  <div class="mode-switch">
+    <button [class.active]="mode() === 'CRM'"
+            (click)="setMode('CRM')">Customers (CRM)</button>
+    <button [class.active]="mode() === 'ACCOUNTS'"
+            (click)="setMode('ACCOUNTS')">All accounts</button>
+  </div>
+
+  @if (loading() || detailLoading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+
+  @if (mode() === 'CRM') {
+    <form class="search-bar glass-card"
+          [formGroup]="searchForm" (ngSubmit)="search()">
+      <input formControlName="q"
+             placeholder="Search by customer name or email...">
+      <button class="primary-button" type="submit">Search →</button>
+    </form>
+  }
+
+  <section class="customer-list glass-card">
+
+    <div class="list-heading">
+      <div>
+        <span class="eyebrow">{{ mode() === 'CRM' ? 'CUSTOMER INSIGHTS' : 'REGISTERED USERS' }}</span>
+        <h2>{{ mode() === 'CRM' ? 'Customer directory' : 'All accounts' }}</h2>
+      </div>
+      <span>{{ total() }} records</span>
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Email</th>
+            <th>Phone</th>
+            @if (mode() === 'CRM') {
+              <th>Segment</th>
+              <th>Bookings</th>
+              <th>Notifications</th>
+            } @else {
+              <th>Role</th>
+              <th>Account status</th>
+            }
+            <th></th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @if (mode() === 'CRM') {
+            @for (customer of customers(); track customer.id) {
+              <tr>
+                <td>{{ customer.firstName }} {{ customer.lastName }}</td>
+                <td>{{ customer.email }}</td>
+                <td>{{ customer.countryCode || '' }} {{ customer.phoneNumber || '—' }}</td>
+                <td><span class="segment-pill">{{ customer.segment.replace('_', ' ') }}</span></td>
+                <td>{{ customer.completedBookings }}/{{ customer.totalBookings }}</td>
+                <td>{{ customer.isNotificationEnabled ? 'Enabled' : 'Disabled' }}</td>
+                <td>
+                  <button class="outline-button"
+                          (click)="selectCustomer(customer)">View →</button>
+                </td>
+              </tr>
+            }
+          } @else {
+            @for (account of accounts(); track account.id) {
+              <tr>
+                <td>{{ account.firstName }} {{ account.lastName }}</td>
+                <td>{{ account.email }}</td>
+                <td>{{ account.phoneNumber || '—' }}</td>
+                <td>{{ account.role }}</td>
+                <td>
+                  <span class="segment-pill"
+                        [class.inactive]="!account.isActive">
+                    {{ account.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td>
+                  <button class="outline-button"
+                          (click)="selectCustomer(account)">View →</button>
+                </td>
+              </tr>
+            }
+          }
+
+          @if (!loading() &&
+               (mode() === 'CRM' ? customers().length === 0 : accounts().length === 0)) {
+            <tr><td colspan="7" class="empty-cell">No customers found.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination">
+      <button class="outline-button" [disabled]="page() === 0"
+              (click)="previousPage()">← Previous</button>
+      <span>Page {{ page() + 1 }}</span>
+      <button class="outline-button"
+              [disabled]="(page() + 1) * pageSize >= total()"
+              (click)="nextPage()">Next →</button>
+    </div>
+  </section>
+
+  @if (selectedCustomer(); as customer) {
+    <section class="detail-panel glass-card">
+
+      <header class="detail-heading">
+        <div>
+          <span class="eyebrow">CUSTOMER PROFILE</span>
+          <h2>{{ customer.firstName }} {{ customer.lastName }}</h2>
+          <p>{{ customer.email }}</p>
+        </div>
+        <button class="close-button" (click)="closeDetail()">✕</button>
+      </header>
+
+      <nav class="detail-tabs">
+        <button [class.active]="activeTab() === 'PROFILE'"
+                (click)="selectTab('PROFILE')">Profile & Permissions</button>
+        <button [class.active]="activeTab() === 'BOOKINGS'"
+                (click)="selectTab('BOOKINGS')">Bookings</button>
+        <button [class.active]="activeTab() === 'REVIEWS'"
+                (click)="selectTab('REVIEWS')">Reviews</button>
+        <button [class.active]="activeTab() === 'ACTIVITY'"
+                (click)="selectTab('ACTIVITY')">Activity</button>
+      </nav>
+
+      @if (detailLoading()) {
+        <p class="empty-cell">Loading customer information...</p>
+      }
+
+      @if (activeTab() === 'PROFILE' && accountProfile(); as user) {
+        <div class="profile-grid">
+          <div><span>Email</span><strong>{{ user.email }}</strong></div>
+          <div><span>Phone</span><strong>{{ user.countryCode || '' }} {{ user.phoneNumber || '—' }}</strong></div>
+          <div><span>Gender</span><strong>{{ user.gender || '—' }}</strong></div>
+          <div><span>Date of birth</span><strong>{{ user.dateOfBirth || '—' }}</strong></div>
+          <div><span>Address</span><strong>{{ user.address || '—' }}</strong></div>
+          <div><span>City</span><strong>{{ user.city || '—' }}</strong></div>
+          <div><span>Country</span><strong>{{ user.country || '—' }}</strong></div>
+          <div><span>Joined</span><strong>{{ user.createdAt | date:'mediumDate' }}</strong></div>
+        </div>
+
+        @if (customerProfile(); as profile) {
+          <div class="crm-stats">
+            <span>Segment: <strong>{{ profile.segment }}</strong></span>
+            <span>Total bookings: <strong>{{ profile.totalBookings }}</strong></span>
+            <span>Completed: <strong>{{ profile.completedBookings }}</strong></span>
+            <span>Upcoming: <strong>{{ profile.upcomingAppointments }}</strong></span>
+            <span>Pending: <strong>{{ profile.pendingAppointments }}</strong></span>
+          </div>
+        }
+
+        <div class="permission-section">
+          <h3>Account permissions</h3>
+          <p>Only the changed flags will be sent to the backend.</p>
+
+          <form [formGroup]="permissionForm" (ngSubmit)="savePermissions()">
+            <label class="permission-row">
+              <span>Account active</span>
+              <input type="checkbox" formControlName="isActive">
+            </label>
+
+            <label class="permission-row">
+              <span>Account approved</span>
+              <input type="checkbox" formControlName="isApproved">
+            </label>
+
+            <label class="permission-row">
+              <span>Booking enabled</span>
+              <input type="checkbox" formControlName="isBookingEnabled">
+            </label>
+
+            <label class="permission-row">
+              <span>Review enabled</span>
+              <input type="checkbox" formControlName="isReviewEnabled">
+            </label>
+
+            <label class="permission-row">
+              <span>Notifications enabled</span>
+              <input type="checkbox" formControlName="isNotificationEnabled">
+            </label>
+
+            <button class="primary-button" type="submit"
+                    [disabled]="savingPermission()">
+              {{ savingPermission() ? 'Saving...' : 'Save permissions →' }}
+            </button>
+          </form>
+        </div>
+      }
+
+      @if (activeTab() === 'BOOKINGS') {
+        <div class="tab-toolbar">
+          <h3>Booking history</h3>
+          <select #scopeSelect [value]="scope()"
+                  (change)="onScopeChange(scopeSelect.value)">
+            @for (item of scopes; track item) {
+              <option [value]="item">{{ item }}</option>
+            }
+          </select>
+        </div>
+
+        @for (booking of bookings(); track booking.id) {
+          <article class="record-row">
+            <div>
+              <strong>{{ booking.serviceName }}</strong>
+              <small>{{ booking.bookingReference }} · {{ booking.appointmentDate }}</small>
+              <small>{{ booking.numberOfParticipants }} participant(s)</small>
+              @for (participant of booking.participantDetails; track $index) {
+                <small>• {{ participant.name }}</small>
+              }
+            </div>
+            <span class="segment-pill">{{ booking.appointmentStatus }}</span>
+          </article>
+        } @empty {
+          <p class="empty-cell">No bookings found.</p>
+        }
+      }
+
+      @if (activeTab() === 'REVIEWS') {
+        @for (review of reviews(); track review.id) {
+          <article class="record-row">
+            <div>
+              <strong>{{ review.serviceName }}</strong>
+              <small>{{ review.title || 'Customer review' }}</small>
+              <small>★ {{ review.rating }}/5</small>
+              <p>{{ review.comment }}</p>
+            </div>
+          </article>
+        } @empty {
+          <p class="empty-cell">No reviews found.</p>
+        }
+      }
+
+      @if (activeTab() === 'ACTIVITY') {
+        @for (activity of activities(); track activity.id) {
+          <article class="record-row">
+            <div>
+              <strong>{{ activity.action }} · {{ activity.module }}</strong>
+              <small>{{ activity.description }}</small>
+              <small>{{ activity.createdAt | date:'medium' }}</small>
+            </div>
+          </article>
+        } @empty {
+          <p class="empty-cell">No activity recorded.</p>
+        }
+      }
+
+    </section>
+  }
+
+</div>
