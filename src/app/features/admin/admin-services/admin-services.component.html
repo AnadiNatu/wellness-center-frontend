@@ -1,0 +1,303 @@
+
+<div class="admin-page">
+
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">WELLNESS OFFERINGS</span>
+      <h1>Manage <em>Services</em></h1>
+      <p>Create sessions, manage weekly schedules and update your offerings.</p>
+    </div>
+
+    <button class="primary-button" (click)="openCreate()">
+      + Create service
+    </button>
+  </header>
+
+  @if (loading() || saving() || uploading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+
+  <section class="services-panel glass-card">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">SERVICE DIRECTORY</span>
+        <h2>Your wellness services</h2>
+      </div>
+      <span>{{ services().length }} displayed</span>
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Service</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Duration</th>
+            <th>Capacity</th>
+            <th>Status</th>
+            <th>Featured</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (service of services(); track service.id) {
+            <tr>
+              <td>
+                <div class="service-cell">
+                  @if (service.serviceImageUrl) {
+                    <img [src]="service.serviceImageUrl"
+                         [alt]="service.serviceName">
+                  } @else {
+                    <div class="image-placeholder">✧</div>
+                  }
+                  <div>
+                    <strong>{{ service.serviceName }}</strong>
+                    <small>{{ service.difficultyLevel }}</small>
+                  </div>
+                </div>
+              </td>
+
+              <td>{{ service.serviceType.replace('_', ' ') }}</td>
+              <td>{{ service.price | currency:service.currency }}</td>
+              <td>{{ service.durationMinutes }} min</td>
+              <td>{{ service.maxParticipants }}</td>
+
+              <td>
+                <span class="status-pill"
+                      [class.inactive]="!service.isActive">
+                  {{ service.isActive ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+
+              <td>{{ service.isFeatured ? '★ Yes' : 'No' }}</td>
+
+              <td>
+                <div class="row-actions">
+                  <button class="outline-button"
+                          (click)="openEdit(service)">Edit</button>
+
+                  @if (service.isActive) {
+                    <button class="outline-button"
+                            [disabled]="actionId() === service.id"
+                            (click)="deactivate(service)">Deactivate</button>
+                  } @else {
+                    <button class="outline-button"
+                            [disabled]="actionId() === service.id"
+                            (click)="activate(service)">Activate</button>
+                  }
+
+                  <button class="delete-button"
+                          [disabled]="actionId() === service.id"
+                          (click)="delete(service)">Delete</button>
+                </div>
+              </td>
+            </tr>
+          }
+
+          @if (!loading() && services().length === 0) {
+            <tr><td colspan="8" class="empty-cell">No services available.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination">
+      <button class="outline-button" [disabled]="page() === 0"
+              (click)="previousPage()">← Previous</button>
+      <span>Page {{ page() + 1 }}</span>
+      <button class="outline-button"
+              [disabled]="services().length < pageSize"
+              (click)="nextPage()">Next →</button>
+    </div>
+  </section>
+
+  @if (editing()) {
+    <section class="form-panel glass-card">
+
+      <header class="form-heading">
+        <div>
+          <span class="eyebrow">SERVICE CONFIGURATION</span>
+          <h2>{{ selectedService() ? 'Edit service' : 'Create a service' }}</h2>
+        </div>
+        <button class="close-button" (click)="closeForm()">✕</button>
+      </header>
+
+      <form [formGroup]="form" (ngSubmit)="save()">
+
+        <div class="form-grid">
+
+          <label class="full-width">
+            Service name *
+            <input formControlName="serviceName"
+                   placeholder="e.g. Morning Yoga">
+          </label>
+
+          <label>
+            Service category *
+            <select formControlName="serviceType">
+              @for (type of serviceTypes; track type) {
+                <option [value]="type">{{ type.replace('_', ' ') }}</option>
+              }
+            </select>
+          </label>
+
+          <label>
+            Difficulty level
+            <select formControlName="difficultyLevel">
+              @for (level of difficultyLevels; track level) {
+                <option [value]="level">{{ level.replace('_', ' ') }}</option>
+              }
+            </select>
+          </label>
+
+          <label>
+            Duration (minutes) *
+            <input type="number" min="1" formControlName="durationMinutes">
+          </label>
+
+          <label>
+            Price *
+            <input type="number" min="0" formControlName="price">
+          </label>
+
+          <label>
+            Currency
+            <input formControlName="currency" placeholder="INR">
+          </label>
+
+          <label>
+            Maximum participants *
+            <input type="number" min="1" formControlName="maxParticipants">
+          </label>
+
+          <label>
+            Display order
+            <input type="number" min="0" formControlName="displayOrder">
+          </label>
+
+          <label class="full-width">
+            Short description
+            <input formControlName="shortDescription"
+                   placeholder="A short introduction to the service">
+          </label>
+
+          <label class="full-width">
+            Full description
+            <textarea rows="4" formControlName="description"></textarea>
+          </label>
+
+          <label class="full-width">
+            Benefits
+            <textarea rows="3" formControlName="benefits"></textarea>
+          </label>
+
+        </div>
+
+        <div class="toggle-grid">
+          <label>
+            <input type="checkbox" formControlName="isActive">
+            Service active
+          </label>
+
+          <label>
+            <input type="checkbox" formControlName="isFeatured">
+            Show as featured
+          </label>
+        </div>
+
+        <div class="slots-section">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">WEEKLY AVAILABILITY</span>
+              <h3>Session schedules</h3>
+            </div>
+
+            <button type="button" class="outline-button"
+                    (click)="addSlot()">+ Add slot</button>
+          </div>
+
+          <div formArrayName="availabilitySlots">
+            @for (slot of slots.controls; track $index) {
+              <div class="slot-card" [formGroupName]="$index">
+
+                <div class="slot-grid">
+                  <label>
+                    Day
+                    <select formControlName="dayOfWeek">
+                      @for (day of days; track day) {
+                        <option [value]="day">{{ day }}</option>
+                      }
+                    </select>
+                  </label>
+
+                  <label>
+                    Start time
+                    <input type="time" formControlName="startTime">
+                  </label>
+
+                  <label>
+                    Location
+                    <input formControlName="location"
+                           placeholder="Studio / Online">
+                  </label>
+
+                  <label>
+                    Meeting platform
+                    <input formControlName="meetingPlatform"
+                           placeholder="Google Meet / Zoom">
+                  </label>
+
+                  <label class="full-width">
+                    Meeting link
+                    <input type="url" formControlName="meetingLink"
+                           placeholder="https://...">
+                  </label>
+                </div>
+
+                <button type="button" class="delete-button"
+                        (click)="removeSlot($index)">Remove slot</button>
+
+              </div>
+            }
+
+            @if (slots.length === 0) {
+              <p class="empty-cell">No weekly slots configured.</p>
+            }
+          </div>
+        </div>
+
+        <div class="image-section">
+          <h3>Service image</h3>
+
+          @if (previewUrl() || selectedService()?.serviceImageUrl) {
+            <img class="image-preview"
+                 [src]="previewUrl() || selectedService()?.serviceImageUrl"
+                 alt="Service preview">
+          }
+
+          <label class="upload-control">
+            Choose image
+            <input type="file" accept="image/jpeg,image/png,image/webp"
+                   (change)="onFileSelected($event)">
+          </label>
+
+          <small>JPEG, PNG or WEBP · Maximum 5 MB</small>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="outline-button"
+                  (click)="closeForm()">Discard</button>
+
+          <button type="submit" class="primary-button"
+                  [disabled]="saving()">
+            {{ saving() ? 'Saving...' : 'Save service →' }}
+          </button>
+        </div>
+
+      </form>
+    </section>
+  }
+
+</div>
