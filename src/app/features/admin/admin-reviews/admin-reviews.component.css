@@ -1,0 +1,164 @@
+:host { display: block; color: #263b29; }
+
+.page-container { padding: 28px; background: #f6f5eb; min-height: 100%; }
+
+.page-header, .panel-heading, .review-top, .modal-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.page-header { margin-bottom: 24px; }
+
+.eyebrow {
+  color: #789044;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+h1 { color: #193b1d; font-size: 30px; margin: 8px 0; }
+h2 { color: #193b1d; font-size: 20px; margin: 6px 0; }
+p { color: #788174; line-height: 1.6; }
+
+.glass-panel {
+  background: rgba(255,255,248,.84);
+  border: 1px solid #fff;
+  border-radius: 18px;
+  box-shadow: 0 8px 28px rgba(43,62,35,.07);
+  backdrop-filter: blur(14px);
+}
+
+.filter-panel, .table-panel { padding: 22px; margin-bottom: 22px; }
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 16px;
+  align-items: end;
+}
+
+.field { display: flex; flex-direction: column; gap: 8px; }
+
+label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #687563;
+  margin-bottom: 8px;
+}
+
+input, select, textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #dce2d3;
+  background: #fffef8;
+  color: #263b29;
+  border-radius: 10px;
+  padding: 11px 12px;
+  font: inherit;
+}
+
+button {
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:disabled { opacity: .5; cursor: not-allowed; }
+
+.primary-button { background: #294d2b; color: #fffdf3; }
+.secondary-button { background: #e9eddf; color: #294d2b; }
+.danger-button { background: #f7e7df; color: #a3422e; }
+
+.filter-actions, .review-actions, .pagination {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.review-list { display: grid; gap: 15px; margin-top: 20px; }
+
+.review-card {
+  border: 1px solid #e7ebdf;
+  background: #fffef9;
+  border-radius: 15px;
+  padding: 20px;
+}
+
+.review-card h3 { color: #29492c; margin: 0; }
+.review-card h4 { margin: 12px 0 5px; color: #29492c; }
+.review-date, .review-meta, .review-detail small { color: #899183; font-size: 12px; }
+
+.stars { color: #b58a37; letter-spacing: 3px; margin-top: 12px; }
+
+.review-meta {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+
+.status-pill {
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 800;
+  background: #e9eddf;
+  color: #426b27;
+}
+
+.status-pill.pending { background: #fff1d3; color: #986a20; }
+.status-pill.approved { background: #e3efdf; color: #35653b; }
+.status-pill.rejected { background: #f7e4df; color: #a34334; }
+.status-pill.hidden { background: #e7e9e5; color: #687563; }
+
+.admin-reply {
+  background: #f1f4e9;
+  border-radius: 10px;
+  padding: 12px;
+  margin: 12px 0;
+}
+
+.admin-reply strong { color: #426b27; font-size: 12px; }
+.admin-reply p { margin-bottom: 0; }
+
+.review-actions { margin-top: 15px; }
+.pagination { justify-content: center; padding-top: 22px; }
+.pagination span { color: #788174; font-size: 13px; }
+
+.empty-state { text-align: center; padding: 40px 15px; color: #788174; }
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(21,35,22,.48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.details-modal { width: min(600px, 100%); padding: 25px; margin: auto; }
+.close-button { border-radius: 50%; width: 36px; height: 36px; font-size: 22px; background: #e9eddf; }
+.review-detail { background: #f4f5eb; border-radius: 13px; padding: 18px; margin: 20px 0; }
+.review-detail .stars { margin-top: 0; }
+.review-detail h3 { color: #29492c; }
+.details-modal textarea { margin-bottom: 14px; }
+
+@media(max-width: 750px) {
+  .filter-grid { grid-template-columns: 1fr; }
+}
+
+@media(max-width: 600px) {
+  .page-container { padding: 16px; }
+  .page-header { align-items: flex-start; flex-direction: column; }
+  .review-top { align-items: flex-start; }
+  .review-actions button { flex: 1; }
+}

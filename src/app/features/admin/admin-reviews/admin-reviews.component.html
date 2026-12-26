@@ -1,0 +1,172 @@
+<section class="page-container">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">CUSTOMER EXPERIENCE</span>
+      <h1>Reviews</h1>
+      <p>Moderate customer feedback and manage your public reviews.</p>
+    </div>
+
+    <button class="primary-button" (click)="loadReviews()">Refresh</button>
+  </header>
+
+  <section class="glass-panel filter-panel">
+    <form [formGroup]="filterForm" (ngSubmit)="applyFilters()">
+      <div class="filter-grid">
+        <div class="field">
+          <label>Review status</label>
+          <select formControlName="status">
+            <option value="ALL">All reviews</option>
+            <option value="PENDING">Pending approval</option>
+            <option value="APPROVED">Approved and visible</option>
+            <option value="REJECTED">Rejected</option>
+            <option value="HIDDEN">Hidden</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Service ID</label>
+          <input formControlName="serviceId" placeholder="Optional service UUID">
+        </div>
+
+        <div class="filter-actions">
+          <button class="primary-button" type="submit">Apply filters</button>
+          <button class="secondary-button" type="button" (click)="resetFilters()">
+            Reset
+          </button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <section class="glass-panel table-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Customer feedback</h2>
+        <p>{{ total() }} review(s) found</p>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <div class="empty-state">Loading reviews...</div>
+    } @else if (reviews().length === 0) {
+      <div class="empty-state">
+        <h3>No reviews found</h3>
+        <p>There are no reviews matching the selected filters.</p>
+      </div>
+    } @else {
+      <div class="review-list">
+        @for (review of reviews(); track review.id) {
+          <article class="review-card">
+            <div class="review-top">
+              <div>
+                <h3>{{ review.reviewerName }}</h3>
+                <span class="review-date">
+                  {{ review.createdAt | date:'mediumDate' }}
+                </span>
+              </div>
+
+              <span class="status-pill"
+                    [class.pending]="reviewStatus(review) === 'PENDING'"
+                    [class.approved]="reviewStatus(review) === 'APPROVED'"
+                    [class.rejected]="reviewStatus(review) === 'REJECTED'"
+                    [class.hidden]="reviewStatus(review) === 'HIDDEN'">
+                {{ reviewStatus(review) }}
+              </span>
+            </div>
+
+            <div class="stars">{{ stars(review.rating) }}</div>
+
+            <h4>{{ review.title || 'Customer review' }}</h4>
+            <p>{{ review.comment || 'No written comment.' }}</p>
+
+            <div class="review-meta">
+              <span>Service: {{ review.serviceName }}</span>
+              <span>Rating: {{ review.rating }}/5</span>
+            </div>
+
+            @if (review.adminReply) {
+              <div class="admin-reply">
+                <strong>Admin response</strong>
+                <p>{{ review.adminReply }}</p>
+              </div>
+            }
+
+            <div class="review-actions">
+              <button class="secondary-button" (click)="openReview(review)">
+                Manage review
+              </button>
+
+              @if (review.isApproved !== true) {
+                <button class="primary-button"
+                        [disabled]="actionId() === review.id"
+                        (click)="approve(review)">
+                  Approve
+                </button>
+              }
+
+              @if (review.isApproved !== false) {
+                <button class="danger-button"
+                        [disabled]="actionId() === review.id"
+                        (click)="reject(review)">
+                  Reject
+                </button>
+              }
+
+              @if (review.isVisible !== false) {
+                <button class="secondary-button"
+                        [disabled]="actionId() === review.id"
+                        (click)="hide(review)">
+                  Hide
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </div>
+
+      <div class="pagination">
+        <button class="secondary-button" (click)="previousPage()" [disabled]="page() === 0">
+          Previous
+        </button>
+        <span>Page {{ page() + 1 }}</span>
+        <button class="secondary-button"
+                (click)="nextPage()"
+                [disabled]="(page() + 1) * size >= total()">
+          Next
+        </button>
+      </div>
+    }
+  </section>
+
+  @if (selectedReview(); as review) {
+    <div class="modal-backdrop" (click)="closeReview()">
+      <section class="glass-panel details-modal" (click)="$event.stopPropagation()">
+        <div class="modal-heading">
+          <div>
+            <span class="eyebrow">REVIEW MANAGEMENT</span>
+            <h2>{{ review.reviewerName }}</h2>
+          </div>
+          <button class="close-button" (click)="closeReview()">×</button>
+        </div>
+
+        <div class="review-detail">
+          <div class="stars">{{ stars(review.rating) }}</div>
+          <h3>{{ review.title || 'Customer review' }}</h3>
+          <p>{{ review.comment || 'No written comment.' }}</p>
+          <small>{{ review.serviceName }} · {{ review.createdAt | date:'medium' }}</small>
+        </div>
+
+        <form [formGroup]="replyForm" (ngSubmit)="saveReply(review)">
+          <label>Admin reply</label>
+          <textarea rows="5" formControlName="reply"
+                    placeholder="Write a response to the customer..."></textarea>
+
+          <button class="primary-button" type="submit"
+                  [disabled]="actionId() === review.id">
+            Save response
+          </button>
+        </form>
+      </section>
+    </div>
+  }
+</section>
