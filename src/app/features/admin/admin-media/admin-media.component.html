@@ -1,0 +1,199 @@
+<section class="page-container">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">WEBSITE CONTENT</span>
+      <h1>Media Library</h1>
+      <p>Manage images displayed across your wellness website.</p>
+    </div>
+
+    <button class="primary-button" (click)="openCreate()">
+      + Upload image
+    </button>
+  </header>
+
+  <section class="glass-panel filter-panel">
+    <form [formGroup]="filterForm" (ngSubmit)="loadMedia()">
+      <div class="filter-grid">
+        <div class="field">
+          <label>Website section</label>
+          <select formControlName="section">
+            <option value="">All sections</option>
+            @for (section of sections; track section) {
+              <option [value]="section">{{ section }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Visibility</label>
+          <select formControlName="active">
+            <option value="ALL">All media</option>
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+          </select>
+        </div>
+
+        <button class="primary-button" type="submit">Apply filters</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="media-grid">
+    @if (loading()) {
+      <div class="glass-panel empty-state">Loading media...</div>
+    } @else if (media().length === 0) {
+      <div class="glass-panel empty-state">
+        <h3>No media found</h3>
+        <p>Upload your first image to get started.</p>
+      </div>
+    } @else {
+      @for (item of media(); track item.id; let i = $index) {
+        <article class="glass-panel media-card">
+          <div class="image-wrapper">
+            <img [src]="item.mediaUrl" [alt]="item.altText || item.title">
+
+            <span class="visibility-tag"
+                  [class.inactive]="!item.isActive">
+              {{ item.isActive ? 'ACTIVE' : 'INACTIVE' }}
+            </span>
+
+            @if (item.isFeatured) {
+              <span class="featured-tag">FEATURED</span>
+            }
+          </div>
+
+          <div class="media-content">
+            <div class="media-heading">
+              <h3>{{ item.title }}</h3>
+              <span>{{ item.section }}</span>
+            </div>
+
+            <p>{{ item.description || 'No description provided.' }}</p>
+
+            <small>Display order: {{ item.displayOrder }}</small>
+
+            <div class="media-actions">
+              <button class="secondary-button" (click)="openEdit(item)">
+                Edit
+              </button>
+
+              <button class="secondary-button"
+                      [disabled]="i === 0 || actionId() === item.id"
+                      (click)="move(item, -1)">
+                ↑
+              </button>
+
+              <button class="secondary-button"
+                      [disabled]="i === media().length - 1 || actionId() === item.id"
+                      (click)="move(item, 1)">
+                ↓
+              </button>
+
+              <button class="secondary-button"
+                      [disabled]="actionId() === item.id"
+                      (click)="toggleActive(item)">
+                {{ item.isActive ? 'Deactivate' : 'Activate' }}
+              </button>
+
+              <button class="danger-button"
+                      [disabled]="actionId() === item.id"
+                      (click)="deleteMedia(item)">
+                Delete
+              </button>
+            </div>
+          </div>
+        </article>
+      }
+    }
+  </section>
+
+  <!-- @if (selectedMedia() !== null || (!selectedMedia() && mediaForm.dirty === false)) { -->
+   @if (editorOpen()) {
+    <div class="modal-backdrop" (click)="closeEditor()">
+      <section class="glass-panel editor-modal" (click)="$event.stopPropagation()">
+        <div class="modal-heading">
+          <div>
+            <span class="eyebrow">MEDIA EDITOR</span>
+            <h2>{{ selectedMedia() ? 'Edit media' : 'Upload new image' }}</h2>
+          </div>
+          <button class="close-button" (click)="closeEditor()">×</button>
+        </div>
+
+        <form [formGroup]="mediaForm" (ngSubmit)="saveMedia()">
+          <div class="field">
+            <label>Title *</label>
+            <input formControlName="title" placeholder="Image title">
+          </div>
+
+          <div class="field">
+            <label>Website section *</label>
+            <select formControlName="section">
+              @for (section of sections; track section) {
+                <option [value]="section">{{ section }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Description</label>
+            <textarea rows="3" formControlName="description"
+                      placeholder="Describe this image"></textarea>
+          </div>
+
+          <div class="field">
+            <label>Alternative text</label>
+            <input formControlName="altText"
+                   placeholder="Accessible image description">
+          </div>
+
+          <div class="field">
+            <label>Display order</label>
+            <input type="number" min="0" formControlName="displayOrder">
+          </div>
+
+          <div class="field">
+            <label>Image file (JPEG, PNG, WEBP · max 5 MB)</label>
+            <input type="file"
+                   accept="image/jpeg,image/png,image/webp"
+                   (change)="onFileSelected($event)">
+          </div>
+
+          @if (previewUrl) {
+  <div class="preview-box">
+    <img [src]="previewUrl" alt="Selected image preview">
+  </div>
+} @else {
+  @if (selectedMedia(); as current) {
+    <div class="preview-box">
+      <img [src]="current.mediaUrl" [alt]="current.altText || current.title">
+    </div>
+  }
+}
+
+          <label class="check-row">
+            <input type="checkbox" formControlName="isFeatured">
+            Featured image
+          </label>
+
+          @if (selectedMedia()) {
+            <label class="check-row">
+              <input type="checkbox" formControlName="isActive">
+              Active on website
+            </label>
+          }
+
+          <div class="form-actions">
+            <button type="button" class="secondary-button" (click)="closeEditor()">
+              Cancel
+            </button>
+
+            <button type="submit" class="primary-button"
+                    [disabled]="saving() || uploading()">
+              {{ uploading() ? 'Uploading...' : saving() ? 'Saving...' : 'Save media' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+</section>
