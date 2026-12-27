@@ -1,0 +1,247 @@
+<section class="page-container">
+
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">SYSTEM MONITORING</span>
+      <h1>Activity Logs</h1>
+      <p>Track user activity and administrative actions across the platform.</p>
+    </div>
+
+    <button class="primary-button" (click)="loadLogs()">
+      Refresh logs
+    </button>
+  </header>
+
+  <section class="glass-panel filter-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Filter activity</h2>
+        <p>Use one or more filters to narrow down the records.</p>
+      </div>
+    </div>
+
+    <form [formGroup]="filterForm" (ngSubmit)="applyFilters()">
+      <div class="filter-grid">
+
+        <div class="field">
+          <label>User ID</label>
+          <input formControlName="userId" placeholder="User UUID">
+        </div>
+
+        <div class="field">
+          <label>User role</label>
+          <select formControlName="role">
+            <option value="">All roles</option>
+            @for (role of roles; track role) {
+              <option [value]="role">{{ role }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Module</label>
+          <select formControlName="module">
+            <option value="">All modules</option>
+            @for (module of modules; track module) {
+              <option [value]="module">{{ module }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Entity type</label>
+          <input formControlName="entityType" placeholder="Example: APPOINTMENT">
+        </div>
+
+        <div class="field">
+          <label>Entity ID</label>
+          <input formControlName="entityId" placeholder="Entity UUID">
+        </div>
+
+        <div class="field">
+          <label>From date</label>
+          <input type="date" formControlName="from">
+        </div>
+
+        <div class="field">
+          <label>To date</label>
+          <input type="date" formControlName="to">
+        </div>
+
+      </div>
+
+      <div class="filter-actions">
+        <button class="primary-button" type="submit">Apply filters</button>
+        <button class="secondary-button" type="button" (click)="resetFilters()">
+          Clear filters
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="glass-panel table-panel">
+
+    <div class="panel-heading">
+      <div>
+        <h2>System activity</h2>
+        <p>{{ total() }} activity record(s)</p>
+      </div>
+
+      <span class="record-count">Page {{ page() + 1 }}</span>
+    </div>
+
+    @if (loading()) {
+      <div class="empty-state">Loading activity logs...</div>
+    } @else if (logs().length === 0) {
+      <div class="empty-state">
+        <h3>No activity found</h3>
+        <p>Try adjusting your filters or date range.</p>
+      </div>
+    } @else {
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Date & time</th>
+              <th>Action</th>
+              <th>Module</th>
+              <th>User</th>
+              <th>Role</th>
+              <th>Description</th>
+              <th></th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (log of logs(); track log.id) {
+              <tr>
+                <td class="date-cell">
+                  {{ log.createdAt | date:'mediumDate' }}
+                  <small>{{ log.createdAt | date:'shortTime' }}</small>
+                </td>
+
+                <td>
+                  <span class="action-pill" [ngClass]="actionClass(log.action)">
+                    {{ log.action }}
+                  </span>
+                </td>
+
+                <td>
+                  <span class="module-label">{{ log.module }}</span>
+                </td>
+
+                <td>
+                  {{ log.userId || 'System' }}
+                </td>
+
+                <td>{{ log.userRole || 'SYSTEM' }}</td>
+
+                <td class="description-cell">{{ log.description }}</td>
+
+                <td>
+                  <button class="text-button" (click)="openDetails(log)">
+                    Details
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <button class="secondary-button"
+                (click)="previousPage()"
+                [disabled]="page() === 0">
+          Previous
+        </button>
+
+        <span>
+          {{ page() * size + 1 }}–{{ page() * size + logs().length }}
+          of {{ total() }}
+        </span>
+
+        <button class="secondary-button"
+                (click)="nextPage()"
+                [disabled]="(page() + 1) * size >= total()">
+          Next
+        </button>
+      </div>
+    }
+  </section>
+
+  @if (selectedLog(); as log) {
+    <div class="modal-backdrop" (click)="closeDetails()">
+      <section class="glass-panel details-modal" (click)="$event.stopPropagation()">
+
+        <div class="modal-heading">
+          <div>
+            <span class="eyebrow">ACTIVITY RECORD</span>
+            <h2>{{ log.action }}</h2>
+          </div>
+
+          <button class="close-button" (click)="closeDetails()">×</button>
+        </div>
+
+        <div class="detail-row">
+          <label>Description</label>
+          <p>{{ log.description }}</p>
+        </div>
+
+        <div class="detail-grid">
+          <div>
+            <label>Module</label>
+            <strong>{{ log.module }}</strong>
+          </div>
+
+          <div>
+            <label>User role</label>
+            <strong>{{ log.userRole || 'SYSTEM' }}</strong>
+          </div>
+
+          <div>
+            <label>User ID</label>
+            <strong>{{ log.userId || 'System' }}</strong>
+          </div>
+
+          <div>
+            <label>Timestamp</label>
+            <strong>{{ log.createdAt | date:'medium' }}</strong>
+          </div>
+
+          <div>
+            <label>Entity type</label>
+            <strong>{{ log.entityType || '—' }}</strong>
+          </div>
+
+          <div>
+            <label>Entity ID</label>
+            <strong>{{ log.entityId || '—' }}</strong>
+          </div>
+
+          <div>
+            <label>IP address</label>
+            <strong>{{ log.ipAddress || '—' }}</strong>
+          </div>
+
+          <div>
+            <label>Trace ID</label>
+            <strong>{{ log.traceId || '—' }}</strong>
+          </div>
+        </div>
+
+        <div class="detail-row">
+          <label>User agent</label>
+          <p class="user-agent">{{ log.userAgent || 'Not available' }}</p>
+        </div>
+
+        <button class="secondary-button close-action" (click)="closeDetails()">
+          Close
+        </button>
+
+      </section>
+    </div>
+  }
+
+</section>
